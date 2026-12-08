@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebTerm PT - Simulador Interativo de Terminal Linux Completo</title>
+    <!-- Carregando Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregando fontes Fira Code (monospace para o terminal) e Inter (para a UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Ícones Lucide via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        term: {
+                            bg: '#0d1117',
+                            header: '#161b22',
+                            border: '#30363d',
+                            green: '#3fb950',
+                            blue: '#58a6ff',
+                            purple: '#bc8cff',
+                            yellow: '#d29922',
+                            red: '#f85149',
+                            text: '#c9d1d9',
+                            muted: '#8b949e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#090c10] text-term-text font-sans min-h-screen flex flex-col selection:bg-term-blue selection:text-white overflow-x-hidden">
+
+    <!-- Barra Superior (Navbar) -->
+    <header class="bg-term-header border-b border-term-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="bg-term-green/10 border border-term-green/30 p-2 rounded-lg text-term-green">
+                <i data-lucide="terminal" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-white text-base sm:text-lg tracking-tight flex items-center gap-2">
+                    WebTerm <span class="text-xs font-mono bg-term-blue/20 text-term-blue px-2 py-0.5 rounded-full border border-term-blue/30">Free-Play PT</span>
+                </h1>
+                <p class="text-xs text-term-muted hidden sm:block">Ambiente Linux Virtual Completo (70+ Comandos de Sistema, Rede, Arquivos &amp; Admin)</p>
+            </div>
+        </div>
+
+        <!-- Controles Rápidos -->
+        <div class="flex items-center gap-2">
+            <span id="user-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#21262d] text-xs font-mono text-term-green border border-term-border">
+                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                <span id="navbar-user">estudante</span>
+            </span>
+            <button id="btn-toggle-sidebar" class="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-xs font-medium text-white border border-term-border transition">
+                <i data-lucide="book-open" class="w-4 h-4 text-term-blue"></i>
+                <span>Guia &amp; Missões</span>
+            </button>
+            <button id="btn-reset-fs" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#21262d] hover:bg-term-red/20 hover:text-term-red hover:border-term-red/40 text-xs font-medium text-term-muted border border-term-border transition" title="Restaurar sistema de arquivos original">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Resetar Sistema</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal: Terminal + Painel Lateral de Aprendizado -->
+    <main class="flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto p-2 sm:p-4 gap-4 overflow-hidden">
+
+        <!-- Janela do Terminal (Esquerda / Principal) -->
+        <section class="flex-1 flex flex-col bg-term-bg border border-term-border rounded-xl shadow-2xl overflow-hidden min-h-[65vh] lg:min-h-[calc(100vh-5.5rem)] relative">
+            
+            <!-- Cabeçalho estilo macOS/Ubuntu Window -->
+            <div class="bg-term-header border-b border-term-border px-4 py-2.5 flex items-center justify-between select-none">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-[#ff5f56] inline-block"></span>
+                    <span class="w-3 h-3 rounded-full bg-[#ffbd2e] inline-block"></span>
+                    <span class="w-3 h-3 rounded-full bg-[#27c93f] inline-block"></span>
+                </div>
+                <div class="text-xs font-mono text-term-muted flex items-center gap-1.5 truncate max-w-[200px] sm:max-w-md">
+                    <i data-lucide="folder" class="w-3.5 h-3.5 text-term-blue shrink-0"></i>
+                    <span id="window-title-path">estudante@webterm: ~</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-neofetch" onclick="runSuggestedCommand('neofetch')" class="text-xs font-mono text-term-purple hover:text-white px-2 py-0.5 rounded hover:bg-white/5 transition hidden sm:inline" title="Exibir info do sistema">
+                        neofetch
+                    </button>
+                    <button id="btn-clear-term" class="text-xs font-mono text-term-muted hover:text-white px-2 py-0.5 rounded hover:bg-white/5 transition" title="Limpar tela (Ctrl+L)">
+                        clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Interativo Integrado (Para nano/vim/less/htop/man) -->
+            <div id="interactive-overlay" class="hidden absolute inset-0 top-[41px] bg-[#0d1117] z-10 flex flex-col font-mono text-xs sm:text-sm">
+                <div id="overlay-header" class="bg-term-blue text-black font-bold px-3 py-1 flex items-center justify-between">
+                    <span id="overlay-title">GNU nano 7.2</span>
+                    <span id="overlay-subtitle" class="text-xs font-normal">Modo Interativo</span>
+                </div>
+                <div id="overlay-body" class="flex-1 p-3 overflow-y-auto whitespace-pre-wrap text-term-text"></div>
+                <textarea id="overlay-editor" class="hidden flex-1 w-full bg-[#0d1117] text-white p-3 outline-none resize-none font-mono leading-relaxed"></textarea>
+                <div id="overlay-footer" class="bg-term-header border-t border-term-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div id="overlay-hints" class="text-term-muted"></div>
+                    <div class="flex items-center gap-2">
+                        <button id="overlay-save-btn" class="hidden px-3 py-1 bg-term-green text-black font-bold rounded hover:opacity-90 transition">Salvar (Ctrl+O)</button>
+                        <button id="overlay-close-btn" class="px-3 py-1 bg-[#21262d] text-white border border-term-border rounded hover:bg-[#30363d] transition">Sair (q / Esc)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área de Saída do Terminal (Scrollable) -->
+            <div id="terminal-output" class="flex-1 p-4 font-mono text-xs sm:text-sm overflow-y-auto space-y-1.5 leading-relaxed cursor-text" onclick="focusInput()">
+                <!-- Mensagem de Boas-vindas injetada via JS -->
+            </div>
+
+            <!-- Barra de Atalhos Rápidos para Mobile/Touch -->
+            <div class="bg-[#161b22] border-t border-term-border px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto sm:hidden">
+                <button type="button" onclick="triggerSpecialKey('Tab')" class="px-2.5 py-1 bg-[#21262d] active:bg-term-blue text-white font-mono text-xs rounded border border-term-border shrink-0">TAB</button>
+                <button type="button" onclick="triggerSpecialKey('ArrowUp')" class="px-2.5 py-1 bg-[#21262d] active:bg-term-blue text-white font-mono text-xs rounded border border-term-border shrink-0">↑ Hist</button>
+                <button type="button" onclick="triggerSpecialKey('ArrowDown')" class="px-2.5 py-1 bg-[#21262d] active:bg-term-blue text-white font-mono text-xs rounded border border-term-border shrink-0">↓ Hist</button>
+                <button type="button" onclick="insertText('/')" class="px-2.5 py-1 bg-[#21262d] active:bg-term-blue text-white font-mono text-xs rounded border border-term-border shrink-0">/</button>
+                <button type="button" onclick="insertText('-')" class="px-2.5 py-1 bg-[#21262d] active:bg-term-blue text-white font-mono text-xs rounded border border-term-border shrink-0">-</button>
+                <button type="button" onclick="insertText('|')" class="px-2.5 py-1 bg-[#21262d] active:bg-term-blue text-white font-mono text-xs rounded border border-term-border shrink-0">|</button>
+                <button type="button" onclick="triggerSpecialKey('CtrlC')" class="px-2.5 py-1 bg-term-red/20 text-term-red font-mono text-xs rounded border border-term-red/30 shrink-0">^C</button>
+            </div>
+
+            <!-- Linha de Entrada de Comando Ativa -->
+            <div class="bg-term-bg px-4 pb-4 pt-1 font-mono text-xs sm:text-sm flex items-center gap-2">
+                <span id="prompt-label" class="shrink-0 select-none whitespace-nowrap">
+                    <span class="text-term-green font-semibold" id="prompt-userhost">estudante@webterm</span><span class="text-white">:</span><span class="text-term-blue font-semibold" id="prompt-cwd">~</span><span class="text-white" id="prompt-symbol">$</span>
+                </span>
+                <div class="relative flex-1 flex items-center">
+                    <input 
+                        type="text" 
+                        id="terminal-input" 
+                        class="w-full bg-transparent text-white outline-none border-none font-mono caret-term-green"
+                        autocomplete="off" 
+                        autocorrect="off" 
+                        autocapitalize="off" 
+                        spellcheck="false"
+                        placeholder="Digite um comando (ex: help, neofetch, ls -la, ps aux, ip a)..."
+                        autofocus
+                    >
+                </div>
+            </div>
+        </section>
+
+        <!-- Painel Lateral Interativo (Folha de Dicas, Explorador Visual & Missões) -->
+        <aside id="sidebar-panel" class="hidden lg:flex flex-col w-full lg:w-[420px] bg-term-header border border-term-border rounded-xl overflow-hidden shrink-0 max-h-[85vh] lg:max-h-[calc(100vh-5.5rem)]">
+            
+            <!-- Abas do Painel Lateral -->
+            <div class="flex border-b border-term-border bg-[#0d1117]/50 text-xs font-medium">
+                <button onclick="switchTab('missions')" id="tab-missions" class="flex-1 py-3 px-2 text-center border-b-2 border-term-green text-white flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="trophy" class="w-3.5 h-3.5 text-term-green"></i>
+                    <span>Missões (<span id="mission-counter">0/10</span>)</span>
+                </button>
+                <button onclick="switchTab('commands')" id="tab-commands" class="flex-1 py-3 px-2 text-center border-b-2 border-transparent text-term-muted hover:text-white flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="terminal-square" class="w-3.5 h-3.5 text-term-blue"></i>
+                    <span>Comandos (70+)</span>
+                </button>
+                <button onclick="switchTab('tree')" id="tab-tree" class="flex-1 py-3 px-2 text-center border-b-2 border-transparent text-term-muted hover:text-white flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="folder-tree" class="w-3.5 h-3.5 text-term-purple"></i>
+                    <span>Arquivos</span>
+                </button>
+            </div>
+
+            <!-- Conteúdo das Abas -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                
+                <!-- ABA 1: MISSÕES PRÁTICAS -->
+                <div id="content-missions" class="space-y-3">
+                    <div class="bg-term-blue/10 border border-term-blue/20 rounded-lg p-3 text-xs text-term-text">
+                        <p class="font-semibold text-term-blue mb-1 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Desafios Práticos de Administração
+                        </p>
+                        <p class="text-term-muted leading-relaxed">Pratique navegação, redes, processos, usuários e edição de texto no terminal ao lado.</p>
+                    </div>
+                    <div id="missions-list" class="space-y-2.5">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </div>
+
+                <!-- ABA 2: REFERÊNCIA RÁPIDA DE COMANDOS -->
+                <div id="content-commands" class="hidden space-y-3">
+                    <div class="sticky top-0 bg-term-header pb-2 z-10 space-y-2">
+                        <input 
+                            type="text" 
+                            id="cmd-search-input" 
+                            oninput="filterCheatSheet(this.value)"
+                            placeholder="Filtrar comandos (ex: rede, zip, user, grep)..." 
+                            class="w-full bg-term-bg border border-term-border rounded-lg px-3 py-1.5 text-xs text-white placeholder-term-muted focus:border-term-blue outline-none"
+                        >
+                        <p class="text-[11px] text-term-muted">Clique em qualquer comando para executá-lo instantaneamente:</p>
+                    </div>
+                    <div id="commands-cheatsheet" class="space-y-3">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </div>
+
+                <!-- ABA 3: ÁRVORE DE DIRETÓRIOS EM TEMPO REAL -->
+                <div id="content-tree" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-white">Sistema de Arquivos Virtual</span>
+                        <span class="text-[11px] font-mono text-term-green bg-term-green/10 px-2 py-0.5 rounded">Live Sync</span>
+                    </div>
+                    <div id="visual-fs-tree" class="bg-term-bg border border-term-border rounded-lg p-3 font-mono text-xs space-y-1 overflow-x-auto">
+                        <!-- Árvore atualizada em tempo real via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Notificação Toast Customizada -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * SIMULADOR DE TERMINAL LINUX INTERATIVO COMPLETO (WEBTERM PT)
+         * ============================================================================
+         * Contempla todos os comandos dos guias:
+         * - Administração Linux (usuários, processos, serviços, discos, redes, pacotes)
+         * - Guia Kinsta dos 40 Comandos (alias, unalias, shred, less, which, whatis, neofetch, vim, etc.)
+         * - Tutoriais Hostinger & Dell Ubuntu (tar, zip, unzip, sed, awk, sort, cut, diff, tee, ln, file, etc.)
+         */
+
+        const state = {
+            user: 'estudante',
+            hostname: 'webterm',
+            cwd: '/home/estudante',
+            prevCwd: '/home/estudante',
+            history: [],
+            historyIndex: -1,
+            aliases: {
+                'll': 'ls -la',
+                'la': 'ls -A',
+                'l': 'ls -CF'
+            },
+            env: {
+                USER: 'estudante',
+                HOME: '/home/estudante',
+                SHELL: '/bin/bash',
+                HOSTNAME: 'webterm',
+                PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+                LANG: 'pt_BR.UTF-8',
+                TERM: 'xterm-256color'
+            },
+            users: {
+                'root': { uid: 0, gid: 0, home: '/root', shell: '/bin/bash', groups: ['root', 'sudo'] },
+                'estudante': { uid: 1000, gid: 1000, home: '/home/estudante', shell: '/bin/bash', groups: ['estudante', 'sudo', 'adm'] },
+                'www-data': { uid: 33, gid: 33, home: '/var/www', shell: '/usr/sbin/nologin', groups: ['www-data'] }
+            },
+            processes: [
+                { pid: 1, user: 'root', cpu: '0.1', mem: '0.4', tty: '?', time: '00:02:14', cmd: '/sbin/init splash' },
+                { pid: 412, user: 'root', cpu: '0.0', mem: '0.8', tty: '?', time: '00:00:45', cmd: '/lib/systemd/systemd-journald' },
+                { pid: 689, user: 'root', cpu: '0.2', mem: '0.5', tty: '?', time: '00:01:02', cmd: 'sshd: /usr/sbin/sshd -D [listener]' },
+                { pid: 845, user: 'www-data', cpu: '1.4', mem: '2.1', tty: '?', time: '00:05:33', cmd: 'nginx: worker process' },
+                { pid: 1024, user: 'root', cpu: '0.8', mem: '4.5', tty: '?', time: '00:11:20', cmd: '/usr/bin/dockerd -H fd://' },
+                { pid: 1337, user: 'estudante', cpu: '0.3', mem: '0.6', tty: 'pts/0', time: '00:00:04', cmd: '/bin/bash' },
+                { pid: 2048, user: 'estudante', cpu: '2.7', mem: '3.2', tty: 'pts/0', time: '00:03:18', cmd: 'python3 app_monitor.py' }
+            ],
+            services: {
+                'ssh': { active: true, enabled: true, desc: 'OpenBSD Secure Shell server', pid: 689 },
+                'nginx': { active: true, enabled: true, desc: 'A high performance web server and a reverse proxy server', pid: 845 },
+                'docker': { active: true, enabled: true, desc: 'Docker Application Container Engine', pid: 1024 },
+                'ufw': { active: true, enabled: true, desc: 'Uncomplicated firewall', pid: 512 },
+                'cron': { active: true, enabled: true, desc: 'Regular background program processing daemon', pid: 590 }
+            },
+            installedPackages: ['bash', 'coreutils', 'curl', 'wget', 'git', 'vim', 'nano', 'htop', 'nginx', 'openssh-server', 'net-tools', 'iproute2', 'tar', 'zip', 'unzip', 'grep', 'sed', 'gawk', 'python3'],
+            crontab: [
+                '0 2 * * * /usr/local/bin/backup_diario.sh >> /var/log/backup.log 2>&1',
+                '*/15 * * * * /home/estudante/projetos/script.sh'
+            ],
+            jobs: [
+                { id: 1, pid: 2048, status: 'Running', cmd: 'python3 app_monitor.py &' }
+            ],
+            completedMissions: new Set(),
+            fs: null
+        };
+
+        // ============================================================================
+        // SISTEMA DE ARQUIVOS VIRTUAL (VFS)
+        // ============================================================================
+
+        function createInitialFileSystem() {
+            const now = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            return {
+                type: 'dir',
+                permissions: 'drwxr-xr-x',
+                owner: 'root',
+                group: 'root',
+                modified: '09:00',
+                children: {
+                    'home': {
+                        type: 'dir',
+                        permissions: 'drwxr-xr-x',
+                        owner: 'root',
+                        group: 'root',
+                        modified: '09:00',
+                        children: {
+                            'estudante': {
+                                type: 'dir',
+                                permissions: 'drwxr-xr-x',
+                                owner: 'estudante',
+                                group: 'estudante',
+                                modified: '09:15',
+                                children: {
+                                    'bem-vindo.txt': {
+                                        type: 'file',
+                                        permissions: '-rw-r--r--',
+                                        owner: 'estudante',
+                                        group: 'estudante',
+                                        modified: '09:15',
+                                        content: 'Olá! Bem-vindo ao WebTerm PT (Edição Completa).\nEste ambiente Linux virtual suporta mais de 70 comandos reais de administração, redes, arquivos e texto.\n\nDicas rápidas:\n- Digite "help" para ver todas as categorias de comandos.\n- Digite "neofetch" para ver especificações do sistema.\n- Use TAB para autocompletar comandos e caminhos.\n- Use pipes (|) e redirecionamento (> e >>).'
+                                    },
+                                    '.segredo': {
+                                        type: 'file',
+                                        permissions: '-rw-------',
+                                        owner: 'estudante',
+                                        group: 'estudante',
+                                        modified: '09:10',
+                                        content: 'FLAG{voce_encontrou_o_arquivo_oculto_com_ls_a}'
+                                    },
+                                    '.bashrc': {
+                                        type: 'file',
+                                        permissions: '-rw-r--r--',
+                                        owner: 'estudante',
+                                        group: 'estudante',
+                                        modified: '09:00',
+                                        content: '# ~/.bashrc: executado pelo bash(1) para shells interativos\nalias ll="ls -la"\nalias la="ls -A"\nexport PS1="\\u@\\h:\\w\\$ "'
+                                    },
+                                    'documentos': {
+                                        type: 'dir',
+                                        permissions: 'drwxr-xr-x',
+                                        owner: 'estudante',
+                                        group: 'estudante',
+                                        modified: '09:20',
+                                        children: {
+                                            'notas_linux.md': {
+                                                type: 'file',
+                                                permissions: '-rw-r--r--',
+                                                owner: 'estudante',
+                                                group: 'estudante',
+                                                modified: '09:20',
+                                                content: '# Comandos Essenciais Linux\n1. ls -la : Lista todos os arquivos detalhados incluindo ocultos\n2. grep   : Filtra padrões de texto e expressões regulares\n3. systemctl : Gerencia serviços do systemd\n4. ip a / ss -tulnp : Diagnóstico de rede e portas\n5. tar -czvf : Compacta diretórios em .tar.gz'
+                                            },
+                                            'servidores.log': {
+                                                type: 'file',
+                                                permissions: '-rw-r--r--',
+                                                owner: 'estudante',
+                                                group: 'estudante',
+                                                modified: '10:05',
+                                                content: '[INFO] 10:01:12 Servidor web nginx iniciado na porta 80\n[WARN] 10:02:45 Uso de memória RAM em 78%\n[ERROR] 10:03:19 Falha de conexão com banco de dados db-01\n[INFO] 10:04:00 Reconexão bem-sucedida com db-01\n[ERROR] 10:05:11 Timeout na requisição HTTP /api/v1/status\n[INFO] 10:06:30 Backup incremental concluído'
+                                            },
+                                            'usuarios.csv': {
+                                                type: 'file',
+                                                permissions: '-rw-r--r--',
+                                                owner: 'estudante',
+                                                group: 'estudante',
+                                                modified: '10:15',
+                                                content: 'ana:desenvolvimento:ativo\ncarlos:infraestrutura:ativo\nbruna:seguranca:pendente\ndiego:desenvolvimento:ativo'
+                                            },
+                                            'pacote_demo.zip': {
+                                                type: 'file',
+                                                permissions: '-rw-r--r--',
+                                                owner: 'estudante',
+                                                group: 'estudante',
+                                                modified: '10:20',
+                                                isArchive: true,
+                                                archiveFiles: {
+                                                    'leia-me_extraido.txt': 'Arquivo extraído com sucesso via unzip!',
+                                                    'config_extraida.conf': 'PORTA=8080\nAMBIENTE=producao'
+                                                },
+                                                content: '[Arquivo Compactado ZIP Binário]'
+                                            }
+                                        }
+                                    },
+                                    'projetos': {
+                                        type: 'dir',
+                                        permissions: 'drwxr-xr-x',
+                                        owner: 'estudante',
+                                        group: 'estudante',
+                                        modified: '09:30',
+                                        children: {
+                                            'script.sh': {
+                                                type: 'file',
+                                                permissions: '-rwxr-xr-x',
+                                                owner: 'estudante',
+                                                group: 'estudante',
+                                                modified: '09:30',
+                                                content: '#!/bin/bash\necho "=== Executando Script de Automação ==="\necho "Usuário atual: $USER"\necho "Diretório: $HOME"\necho "Status: Concluído com sucesso!"'
+                                            },
+                                            'app.py': {
+                                                type: 'file',
+                                                permissions: '-rw-r--r--',
+                                                owner: 'estudante',
+                                                group: 'estudante',
+                                                modified: '09:45',
+                                                content: '#!/usr/bin/env python3\nimport os\nprint("Monitor de Recursos Ativo")'
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    'etc': {
+                        type: 'dir',
+                        permissions: 'drwxr-xr-x',
+                        owner: 'root',
+                        group: 'root',
+                        modified: '08:00',
+                        children: {
+                            'os-release': {
+                                type: 'file',
+                                permissions: '-rw-r--r--',
+                                owner: 'root',
+                                group: 'root',
+                                modified: '08:00',
+                                content: 'NAME="Ubuntu"\nVERSION="24.04.1 LTS (Noble Numbat - WebTerm)"\nID=ubuntu\nID_LIKE=debian\nPRETTY_NAME="Ubuntu 24.04.1 LTS"\nVERSION_ID="24.04"'
+                            },
+                            'hostname': {
+                                type: 'file',
+                                permissions: '-rw-r--r--',
+                                owner: 'root',
+                                group: 'root',
+                                modified: '08:00',
+                                content: 'webterm'
+                            },
+                            'hosts': {
+                                type: 'file',
+                                permissions: '-rw-r--r--',
+                                owner: 'root',
+                                group: 'root',
+                                modified: '08:00',
+                                content: '127.0.0.1\tlocalhost\n127.0.1.1\twebterm.local\twebterm\n10.0.0.15\tdb-01.internal'
+                            },
+                            'passwd': {
+                                type: 'file',
+                                permissions: '-rw-r--r--',
+                                owner: 'root',
+                                group: 'root',
+                                modified: '08:00',
+                                content: 'root:x:0:0:root:/root:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nestudante:x:1000:1000:Estudante Linux:/home/estudante:/bin/bash'
+                            }
+                        }
+                    },
+                    'var': {
+                        type: 'dir',
+                        permissions: 'drwxr-xr-x',
+                        owner: 'root',
+                        group: 'root',
+                        modified: '08:00',
+                        children: {
+                            'log': {
+                                type: 'dir',
+                                permissions: 'drwxr-xr-x',
+                                owner: 'root',
+                                group: 'adm',
+                                modified: '08:30',
+                                children: {
+                                    'syslog': {
+                                        type: 'file',
+                                        permissions: '-rw-r-----',
+                                        owner: 'root',
+                                        group: 'adm',
+                                        modified: '08:30',
+                                        content: 'Dec  8 08:30:01 webterm systemd[1]: Started Session 1 of user estudante.\nDec  8 08:30:05 webterm kernel: [0.000000] Linux version 6.8.0-45-generic\nDec  8 09:12:44 webterm sshd[689]: Server listening on 0.0.0.0 port 22.'
+                                    }
+                                }
+                            },
+                            'www': {
+                                type: 'dir',
+                                permissions: 'drwxr-xr-x',
+                                owner: 'www-data',
+                                group: 'www-data',
+                                modified: '08:15',
+                                children: {
+                                    'index.html': {
+                                        type: 'file',
+                                        permissions: '-rw-r--r--',
+                                        owner: 'www-data',
+                                        group: 'www-data',
+                                        modified: '08:15',
+                                        content: '<html><body><h1>Servidor Nginx WebTerm Ativo!</h1></body></html>'
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    'tmp': {
+                        type: 'dir',
+                        permissions: 'drwxrwxrwt',
+                        owner: 'root',
+                        group: 'root',
+                        modified: now(),
+                        children: {}
+                    }
+                }
+            };
+        }
+
+        // ============================================================================
+        // MISSÕES PRÁTICAS E FOLHA DE DICAS COMPLETA (70+ COMANDOS)
+        // ============================================================================
+
+        const missions = [
+            {
+                id: 'm1',
+                title: 'Arquivos Ocultos (ls -la)',
+                desc: 'Liste todos os arquivos detalhados, incluindo os ocultos, no diretório home.',
+                hint: 'ls -la',
+                check: (cmd, args) => cmd === 'ls' && args.some(a => a.startsWith('-') && a.includes('a'))
+            },
+            {
+                id: 'm2',
+                title: 'Segredo Descoberto (cat)',
+                desc: 'Leia o conteúdo do arquivo oculto .segredo usando cat.',
+                hint: 'cat .segredo',
+                check: (cmd, args) => cmd === 'cat' && args.some(a => a.includes('.segredo'))
+            },
+            {
+                id: 'm3',
+                title: 'Estrutura de Pastas (mkdir)',
+                desc: 'Crie uma pasta chamada "laboratorio" no seu diretório home.',
+                hint: 'mkdir laboratorio',
+                check: () => resolvePath('/home/estudante/laboratorio')?.node?.type === 'dir'
+            },
+            {
+                id: 'm4',
+                title: 'Filtro de Logs (grep)',
+                desc: 'Busque ocorrências de "ERROR" em documentos/servidores.log.',
+                hint: 'grep ERROR documentos/servidores.log',
+                check: (cmd, args) => cmd === 'grep' && args.join(' ').includes('ERROR')
+            },
+            {
+                id: 'm5',
+                title: 'Compactação & Backup (tar)',
+                desc: 'Crie um arquivo compactado backup.tar.gz da pasta projetos.',
+                hint: 'tar -czvf backup.tar.gz projetos',
+                check: (cmd, args) => cmd === 'tar' && args.some(a => a.includes('c'))
+            },
+            {
+                id: 'm6',
+                title: 'Diagnóstico de Rede (ip / ping)',
+                desc: 'Verifique os endereços IP das interfaces de rede com ip a ou teste conectividade com ping.',
+                hint: 'ip a',
+                check: (cmd) => cmd === 'ip' || cmd === 'ping' || cmd === 'ss' || cmd === 'netstat'
+            },
+            {
+                id: 'm7',
+                title: 'Processos e Memória (ps / free)',
+                desc: 'Inspecione processos ativos (ps aux) ou o consumo de memória RAM (free -h).',
+                hint: 'ps aux',
+                check: (cmd) => cmd === 'ps' || cmd === 'free' || cmd === 'top' || cmd === 'htop'
+            },
+            {
+                id: 'm8',
+                title: 'Serviços Systemd (systemctl)',
+                desc: 'Consulte o status de um serviço do sistema, como o nginx ou ssh.',
+                hint: 'systemctl status nginx',
+                check: (cmd) => cmd === 'systemctl'
+            },
+            {
+                id: 'm9',
+                title: 'Informações do Sistema (neofetch)',
+                desc: 'Exiba o resumo visual do sistema operacional e hardware com neofetch.',
+                hint: 'neofetch',
+                check: (cmd) => cmd === 'neofetch' || cmd === 'uname'
+            },
+            {
+                id: 'm10',
+                title: 'Busca Avançada (find)',
+                desc: 'Localize todos os arquivos terminados em .sh ou .log usando find.',
+                hint: 'find . -name "*.sh"',
+                check: (cmd) => cmd === 'find' || cmd === 'locate'
+            }
+        ];
+
+        const categorizedCommands = [
+            {
+                category: '1. Navegação & Manipulação de Arquivos',
+                items: [
+                    { cmd: 'ls -la', desc: 'Lista arquivos detalhados, permissões e ocultos' },
+                    { cmd: 'pwd', desc: 'Imprime o caminho absoluto do diretório atual' },
+                    { cmd: 'cd documentos', desc: 'Altera o diretório atual (use cd .. ou cd ~)' },
+                    { cmd: 'mkdir -p lab/teste', desc: 'Cria diretórios e subdiretórios recursivamente' },
+                    { cmd: 'rmdir lab/teste', desc: 'Remove um diretório vazio' },
+                    { cmd: 'touch novo.txt', desc: 'Cria arquivo vazio ou atualiza timestamp' },
+                    { cmd: 'file bem-vindo.txt', desc: 'Identifica o tipo e codificação do arquivo' },
+                    { cmd: 'cp bem-vindo.txt copia.txt', desc: 'Copia arquivos ou diretórios (-r)' },
+                    { cmd: 'mv copia.txt documentos/', desc: 'Move ou renomeia arquivos e pastas' },
+                    { cmd: 'rm documentos/copia.txt', desc: 'Remove arquivos ou pastas (-rf)' },
+                    { cmd: 'ln -s documentos docs_link', desc: 'Cria link simbólico (atalho)' },
+                    { cmd: 'find . -name "*.log"', desc: 'Busca arquivos por nome ou padrão' },
+                    { cmd: 'locate syslog', desc: 'Busca rápida em índice de arquivos' },
+                    { cmd: 'shred -u bem-vindo.txt', desc: 'Sobrescreve e apaga arquivo com segurança' }
+                ]
+            },
+            {
+                category: '2. Visualização, Edição & Texto',
+                items: [
+                    { cmd: 'cat bem-vindo.txt', desc: 'Exibe o conteúdo completo de um arquivo' },
+                    { cmd: 'less documentos/servidores.log', desc: 'Visualizador paginado interativo' },
+                    { cmd: 'head -n 3 documentos/servidores.log', desc: 'Exibe as primeiras linhas do arquivo' },
+                    { cmd: 'tail -n 3 documentos/servidores.log', desc: 'Exibe as últimas linhas do arquivo' },
+                    { cmd: 'grep -i "error" documentos/servidores.log', desc: 'Filtra padrões de texto em arquivos' },
+                    { cmd: 'sed "s/ERROR/CRITICO/g" documentos/servidores.log', desc: 'Substitui padrões de texto em fluxo' },
+                    { cmd: 'awk -F: "{print $1}" documentos/usuarios.csv', desc: 'Processa e extrai colunas de texto' },
+                    { cmd: 'cut -d: -f1,2 documentos/usuarios.csv', desc: 'Recorta campos delimitados' },
+                    { cmd: 'sort documentos/usuarios.csv', desc: 'Ordena linhas alfabeticamente' },
+                    { cmd: 'wc -l documentos/servidores.log', desc: 'Conta linhas, palavras e bytes' },
+                    { cmd: 'diff /etc/hostname /etc/hosts', desc: 'Compara diferenças entre dois arquivos' },
+                    { cmd: 'echo "Log teste" | tee saida.txt', desc: 'Exibe no console e grava em arquivo' },
+                    { cmd: 'nano bem-vindo.txt', desc: 'Abre editor de texto interativo Nano' },
+                    { cmd: 'vim projetos/script.sh', desc: 'Abre editor de texto Vim' }
+                ]
+            },
+            {
+                category: '3. Compactação & Arquivamento',
+                items: [
+                    { cmd: 'tar -czvf backup.tar.gz projetos/', desc: 'Compacta diretório em arquivo .tar.gz' },
+                    { cmd: 'tar -xzvf backup.tar.gz', desc: 'Extrai arquivo .tar.gz' },
+                    { cmd: 'zip docs.zip documentos/*', desc: 'Cria arquivo compactado .zip' },
+                    { cmd: 'unzip documentos/pacote_demo.zip', desc: 'Extrai o conteúdo de um arquivo .zip' }
+                ]
+            },
+            {
+                category: '4. Usuários, Grupos & Permissões',
+                items: [
+                    { cmd: 'whoami', desc: 'Exibe o nome do usuário atual conectado' },
+                    { cmd: 'id', desc: 'Mostra UID, GID e grupos do usuário' },
+                    { cmd: 'groups', desc: 'Lista os grupos associados à conta' },
+                    { cmd: 'chmod 755 projetos/script.sh', desc: 'Altera permissões (rwx) do arquivo' },
+                    { cmd: 'sudo chown estudante:estudante bem-vindo.txt', desc: 'Altera proprietário e grupo' },
+                    { cmd: 'sudo useradd -m devops', desc: 'Cria nova conta de usuário' },
+                    { cmd: 'sudo usermod -aG sudo devops', desc: 'Adiciona usuário a grupos' },
+                    { cmd: 'sudo passwd devops', desc: 'Altera senha da conta de usuário' },
+                    { cmd: 'sudo userdel -r devops', desc: 'Remove conta de usuário e home' },
+                    { cmd: 'sudo su - root', desc: 'Alterna sessão para superusuário (root)' },
+                    { cmd: 'sudo visudo', desc: 'Valida e edita políticas /etc/sudoers' }
+                ]
+            },
+            {
+                category: '5. Processos, Serviços & Hardware',
+                items: [
+                    { cmd: 'ps aux', desc: 'Lista todos os processos ativos no sistema' },
+                    { cmd: 'top', desc: 'Monitor de processos e CPU em tempo real' },
+                    { cmd: 'htop', desc: 'Monitor visual interativo de recursos' },
+                    { cmd: 'kill -9 2048', desc: 'Encerra um processo pelo seu PID' },
+                    { cmd: 'free -h', desc: 'Mostra uso de memória RAM e Swap' },
+                    { cmd: 'uptime', desc: 'Tempo de atividade e carga média (load)' },
+                    { cmd: 'df -hT', desc: 'Espaço em disco das partições montadas' },
+                    { cmd: 'du -sh *', desc: 'Tamanho ocupado por diretórios/arquivos' },
+                    { cmd: 'lsblk -f', desc: 'Lista discos, partições e sistemas de arquivos' },
+                    { cmd: 'mount', desc: 'Exibe ou monta dispositivos de armazenamento' },
+                    { cmd: 'systemctl status nginx', desc: 'Verifica status de serviços systemd' },
+                    { cmd: 'journalctl -u nginx', desc: 'Consulta logs do systemd-journald' },
+                    { cmd: 'dmesg -T', desc: 'Exibe mensagens do buffer do kernel' },
+                    { cmd: 'crontab -l', desc: 'Lista tarefas agendadas (cron jobs)' }
+                ]
+            },
+            {
+                category: '6. Redes, DNS & Transferência',
+                items: [
+                    { cmd: 'ip a', desc: 'Exibe interfaces de rede e endereços IP' },
+                    { cmd: 'ss -tulnp', desc: 'Lista portas TCP/UDP abertas e sockets' },
+                    { cmd: 'netstat -tuln', desc: 'Exibe conexões e estatísticas de rede' },
+                    { cmd: 'ping -c 4 google.com', desc: 'Testa conectividade ICMP e latência' },
+                    { cmd: 'traceroute google.com', desc: 'Rastreia a rota dos pacotes até o destino' },
+                    { cmd: 'dig +short google.com', desc: 'Consulta registros DNS detalhados' },
+                    { cmd: 'nslookup google.com', desc: 'Consulta resolução de nomes DNS' },
+                    { cmd: 'curl -I https://example.com', desc: 'Faz requisição HTTP e exibe cabeçalhos' },
+                    { cmd: 'wget https://example.com/arquivo.tar.gz', desc: 'Baixa arquivos diretamente da web' },
+                    { cmd: 'scp bem-vindo.txt admin@10.0.0.15:/tmp/', desc: 'Copia arquivos com segurança via SSH' },
+                    { cmd: 'rsync -avz projetos/ /tmp/backup/', desc: 'Sincroniza diretórios incrementalmente' }
+                ]
+            },
+            {
+                category: '7. Pacotes, Sistema & Utilitários Shell',
+                items: [
+                    { cmd: 'neofetch', desc: 'Resumo visual do SO, Kernel, CPU e RAM' },
+                    { cmd: 'uname -a', desc: 'Versão do kernel Linux e arquitetura' },
+                    { cmd: 'lsb_release -a', desc: 'Informações da distribuição Linux' },
+                    { cmd: 'sudo apt update && sudo apt install htop', desc: 'Gerenciador de pacotes Debian/Ubuntu' },
+                    { cmd: 'sudo dnf update', desc: 'Gerenciador de pacotes RHEL/Fedora' },
+                    { cmd: 'alias ll="ls -la"', desc: 'Cria ou lista atalhos de comandos' },
+                    { cmd: 'unalias ll', desc: 'Remove um atalho definido' },
+                    { cmd: 'man grep', desc: 'Abre o manual técnico do comando' },
+                    { cmd: 'whatis ls', desc: 'Descrição resumida em uma linha' },
+                    { cmd: 'which python3', desc: 'Mostra o caminho completo do binário' },
+                    { cmd: 'history', desc: 'Exibe histórico de comandos digitados' },
+                    { cmd: 'jobs', desc: 'Lista processos em segundo plano' },
+                    { cmd: 'time ls -la', desc: 'Mede o tempo de execução de um comando' },
+                    { cmd: 'watch -n 2 free -h', desc: 'Executa comando periodicamente' },
+                    { cmd: 'cal', desc: 'Exibe calendário mensal no console' },
+                    { cmd: 'date', desc: 'Exibe data e hora atual do sistema' }
+                ]
+            }
+        ];
+
+        // ============================================================================
+        // FUNÇÕES AUXILIARES DO VFS
+        // ============================================================================
+
+        function normalizePath(inputPath) {
+            if (!inputPath || inputPath === '~') return state.env.HOME;
+            if (inputPath === '-') return state.prevCwd;
+            let path = inputPath;
+            if (path.startsWith('~/')) {
+                path = state.env.HOME + path.slice(1);
+            } else if (!path.startsWith('/')) {
+                path = (state.cwd === '/' ? '' : state.cwd) + '/' + path;
+            }
+
+            const parts = path.split('/').filter(Boolean);
+            const stack = [];
+            for (const part of parts) {
+                if (part === '.') continue;
+                if (part === '..') {
+                    stack.pop();
+                } else {
+                    stack.push(part);
+                }
+            }
+            return '/' + stack.join('/');
+        }
+
+        function resolvePath(inputPath) {
+            const fullPath = normalizePath(inputPath);
+            if (fullPath === '/') {
+                return { path: '/', node: state.fs, parent: null, name: '/' };
+            }
+            const parts = fullPath.split('/').filter(Boolean);
+            let current = state.fs;
+            let parent = null;
+
+            for (let i = 0; i < parts.length; i++) {
+                const part = parts[i];
+                if (!current.children || !current.children[part]) {
+                    return { path: fullPath, node: null, parent: i === parts.length - 1 ? current : null, name: part };
+                }
+                parent = current;
+                current = current.children[part];
+            }
+            return { path: fullPath, node: current, parent, name: parts[parts.length - 1] };
+        }
+
+        function cloneNode(node) {
+            return JSON.parse(JSON.stringify(node));
+        }
+
+        function formatDisplayPath(path) {
+            if (path === state.env.HOME) return '~';
+            if (path.startsWith(state.env.HOME + '/')) {
+                return '~' + path.slice(state.env.HOME.length);
+            }
+            return path;
+        }
+
+        // ============================================================================
+        // MOTOR DE EXECUÇÃO DE COMANDOS (COM SUPORTE A &&, ;, |, >, >>, ALIASES)
+        // ============================================================================
+
+        function parseCommandLine(rawInput) {
+            // Suporte a encadeamento com && e ;
+            const chainParts = rawInput.split(/\s*(?:&&|;)\s*/).filter(Boolean);
+            if (chainParts.length > 1) {
+                const combinedHtml = [];
+                const combinedText = [];
+                for (const part of chainParts) {
+                    const res = executePipedCommand(part);
+                    if (res.error) return res;
+                    if (res.html) combinedHtml.push(res.html);
+                    else if (res.text) combinedText.push(escapeHtml(res.text));
+                }
+                if (combinedHtml.length || combinedText.length) {
+                    return { html: [...combinedHtml, ...combinedText.map(t => `<div class="whitespace-pre-wrap">${t}</div>`)].join('') };
+                }
+                return { text: '' };
+            }
+            return executePipedCommand(rawInput);
+        }
+
+        function executePipedCommand(commandStr) {
+            const pipeSegments = commandStr.split('|').map(s => s.trim()).filter(Boolean);
+            if (pipeSegments.length > 1) {
+                let pipeOutput = '';
+                for (let i = 0; i < pipeSegments.length; i++) {
+                    const result = executeSingleSegment(pipeSegments[i], i > 0 ? pipeOutput : null);
+                    if (result.error) return result;
+                    pipeOutput = result.text || '';
+                }
+                return { text: pipeOutput };
+            }
+            return executeSingleSegment(commandStr, null);
+        }
+
+        function executeSingleSegment(segment, stdinText) {
+            let redirectMode = null;
+            let redirectTarget = null;
+            let cmdPart = segment;
+
+            const appendMatch = segment.match(/^(.*?)\s*>>\s*(\S+)$/);
+            const overwriteMatch = segment.match(/^(.*?)\s*>\s*(\S+)$/);
+
+            if (appendMatch) {
+                cmdPart = appendMatch[1];
+                redirectMode = 'append';
+                redirectTarget = appendMatch[2];
+            } else if (overwriteMatch) {
+                cmdPart = overwriteMatch[1];
+                redirectMode = 'overwrite';
+                redirectTarget = overwriteMatch[2];
+            }
+
+            // Tokenização respeitando aspas
+            const tokens = [];
+            let current = '';
+            let inQuotes = null;
+            for (let i = 0; i < cmdPart.length; i++) {
+                const ch = cmdPart[i];
+                if ((ch === '"' || ch === "'") && !inQuotes) {
+                    inQuotes = ch;
+                } else if (ch === inQuotes) {
+                    inQuotes = null;
+                } else if (ch === ' ' && !inQuotes) {
+                    if (current) {
+                        tokens.push(current);
+                        current = '';
+                    }
+                } else {
+                    current += ch;
+                }
+            }
+            if (current) tokens.push(current);
+            if (tokens.length === 0) return { text: '' };
+
+            // Expansão de aliases
+            if (state.aliases[tokens[0]]) {
+                const aliasTokens = state.aliases[tokens[0]].split(/\s+/);
+                tokens.splice(0, 1, ...aliasTokens);
+            }
+
+            // Expansão de variáveis de ambiente
+            const expandedTokens = tokens.map(t => t.replace(/\$([A-Z_]+)/g, (_, v) => state.env[v] || ''));
+
+            let isSudo = false;
+            let cmd = expandedTokens[0];
+            let args = expandedTokens.slice(1);
+
+            if (cmd === 'sudo' && args.length > 0) {
+                isSudo = true;
+                cmd = args[0];
+                args = args.slice(1);
+            } else if (cmd === 'sudo') {
+                return { error: 'uso: sudo comando [argumentos]' };
+            }
+
+            const result = runBuiltinCommand(cmd, args, stdinText, isSudo);
+
+            if (redirectMode && !result.error) {
+                const resolved = resolvePath(redirectTarget);
+                if (!resolved.parent || resolved.parent.type !== 'dir') {
+                    return { error: `bash: ${redirectTarget}: Arquivo ou diretório inexistente` };
+                }
+                if (resolved.node && resolved.node.type === 'dir') {
+                    return { error: `bash: ${redirectTarget}: É um diretório` };
+                }
+                const contentToWrite = (result.text || '').replace(/<[^>]*>/g, '');
+                const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                if (resolved.node && redirectMode === 'append') {
+                    resolved.node.content += (resolved.node.content ? '\n' : '') + contentToWrite;
+                    resolved.node.modified = now;
+                } else {
+                    resolved.parent.children[resolved.name] = {
+                        type: 'file',
+                        permissions: '-rw-r--r--',
+                        owner: isSudo ? 'root' : state.user,
+                        group: isSudo ? 'root' : state.user,
+                        modified: now,
+                        content: contentToWrite
+                    };
+                }
+                updateVisualTree();
+                return { text: '' };
+            }
+
+            return result;
+        }
+
+        function runBuiltinCommand(cmd, args, stdinText, isSudo = false) {
+            const flags = args.filter(a => a.startsWith('-') && a.length > 1).join('');
+            const positional = args.filter(a => !a.startsWith('-') || a === '-');
+            const now = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            switch (cmd) {
+                case 'help': {
+                    return {
+                        html: `
+<div class="border border-term-border bg-[#161b22]/90 rounded-lg p-3 my-1 space-y-2 text-xs">
+  <div class="text-term-green font-bold text-sm">Manual Rápido — WebTerm PT (70+ Comandos Suportados)</div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5">
+    <div><span class="text-term-blue font-semibold">Arquivos:</span> ls, cd, pwd, mkdir, rmdir, touch, file, cp, mv, rm, ln, find, locate, shred</div>
+    <div><span class="text-term-blue font-semibold">Texto &amp; Editores:</span> cat, less, head, tail, grep, sed, awk, cut, sort, wc, diff, tee, nano, vim</div>
+    <div><span class="text-term-blue font-semibold">Compactação:</span> tar (-czvf / -xzvf), zip, unzip</div>
+    <div><span class="text-term-blue font-semibold">Usuários &amp; Perm:</span> sudo, su, visudo, useradd, adduser, usermod, userdel, passwd, chmod, chown, whoami, id, groups</div>
+    <div><span class="text-term-blue font-semibold">Processos &amp; Disco:</span> ps, top, htop, kill, pkill, free, uptime, df, du, lsblk, mount, umount, jobs</div>
+    <div><span class="text-term-blue font-semibold">Serviços &amp; Logs:</span> systemctl, journalctl, dmesg, crontab</div>
+    <div><span class="text-term-blue font-semibold">Redes &amp; Web:</span> ip, ss, netstat, ping, traceroute, dig, nslookup, curl, wget, scp, rsync</div>
+    <div><span class="text-term-blue font-semibold">Sistema &amp; Shell:</span> neofetch, uname, lsb_release, apt, dnf, yum, pacman, alias, unalias, man, whatis, which, history, watch, time, cal, date, clear, exit</div>
+  </div>
+</div>`
+                    };
+                }
+
+                case 'clear': {
+                    document.getElementById('terminal-output').innerHTML = '';
+                    return { text: '', suppressOutput: true };
+                }
+
+                case 'exit': {
+                    if (state.user === 'root') {
+                        state.user = 'estudante';
+                        state.env.USER = 'estudante';
+                        state.env.HOME = '/home/estudante';
+                        state.cwd = '/home/estudante';
+                        updatePrompt();
+                        return { text: 'logout (retornando para sessão estudante)' };
+                    }
+                    return { text: 'Sessão encerrada no modo sandbox. Use "reset" ou recarregue para reiniciar.' };
+                }
+
+                case 'pwd':
+                    return { text: state.cwd };
+
+                case 'whoami':
+                    return { text: isSudo ? 'root' : state.user };
+
+                case 'hostname':
+                    return { text: state.hostname };
+
+                case 'id': {
+                    const u = state.users[state.user] || state.users['estudante'];
+                    return { text: `uid=${u.uid}(${state.user}) gid=${u.gid}(${state.user}) grupos=${u.groups.join(',')}` };
+                }
+
+                case 'groups': {
+                    const targetUser = positional[0] || state.user;
+                    const u = state.users[targetUser];
+                    if (!u) return { error: `groups: '${targetUser}': usuário inexistente` };
+                    return { text: `${targetUser} : ${u.groups.join(' ')}` };
+                }
+
+                case 'date':
+                    return { text: new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'medium' }) };
+
+                case 'cal': {
+                    const d = new Date();
+                    const monthYear = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                    return {
+                        text: `   ${monthYear}\ndo se te qu qu se sá\n          1  2  3  4\n 5  6  7  8  9 10 11\n12 13 14 15 16 17 18\n19 20 21 22 23 24 25\n26 27 28 29 30 31`
+                    };
+                }
+
+                case 'uname':
+                    return { text: flags.includes('a') ? 'Linux webterm 6.8.0-45-generic #45-Ubuntu SMP PREEMPT_DYNAMIC x86_64 GNU/Linux' : 'Linux' };
+
+                case 'lsb_release':
+                    return { text: 'Distributor ID:\tUbuntu\nDescription:\tUbuntu 24.04.1 LTS (WebTerm)\nRelease:\t24.04\nCodename:\tnoble' };
+
+                case 'neofetch': {
+                    return {
+                        html: `
+<div class="flex flex-col sm:flex-row gap-4 py-2 font-mono text-xs">
+  <pre class="text-term-green font-bold leading-tight select-none">
+       .-/+oossssoo+/-.
+    \`:+ssssssssssssssssss+:\`
+  -+ssssssssssssssssssyyssss+-
+.ossssssssssssssssssdMMMNysssso.
+/ssssssssssshdmmNNmmyNMMMMhssssss/
++ssssssssshmydMMMMMMMNddddyssssssss+
+/sssssssshNMMMyhhyyyyhmNMMMNhssssssss/
+.ssssssssdMMMNhsssssssssshNMMMdssssssss.
++sssshhhyNMMNyssssssssssssyNMMMysssssss+
+ossyNMMMNyMMhsssssssssssssshmmmhssssssso
+ossyNMMMNyMMhsssssssssssssshmmmhssssssso
++sssshhhyNMMNyssssssssssssyNMMMysssssss+
+.ssssssssdMMMNhsssssssssshNMMMdssssssss.
+/sssssssshNMMMyhhyyyyhdNMMMNhssssssss/
++sssssssssdmydMMMMMMMMddddyssssssss+
+/ssssssssssshdmNNNNmyNMMMMhssssss/
+.ossssssssssssssssssdMMMNysssso.
+  -+sssssssssssssssssyyyssss+-
+    \`:+ssssssssssssssssss+:\`
+       .-/+oossssoo+/-.
+  </pre>
+  <div class="space-y-1">
+    <div><span class="text-term-green font-bold">${state.user}@${state.hostname}</span></div>
+    <div class="text-term-muted">----------------------</div>
+    <div><span class="text-term-blue font-semibold">OS:</span> Ubuntu 24.04.1 LTS x86_64</div>
+    <div><span class="text-term-blue font-semibold">Kernel:</span> 6.8.0-45-generic</div>
+    <div><span class="text-term-blue font-semibold">Uptime:</span> 4 hours, 18 mins</div>
+    <div><span class="text-term-blue font-semibold">Packages:</span> ${state.installedPackages.length} (dpkg)</div>
+    <div><span class="text-term-blue font-semibold">Shell:</span> bash 5.2.21</div>
+    <div><span class="text-term-blue font-semibold">CPU:</span> Virtual x86_64 (4) @ 3.400GHz</div>
+    <div><span class="text-term-blue font-semibold">Memory:</span> 1420MiB / 8192MiB</div>
+    <div class="pt-1 flex gap-1">
+      <span class="w-4 h-3 bg-black inline-block"></span>
+      <span class="w-4 h-3 bg-term-red inline-block"></span>
+      <span class="w-4 h-3 bg-term-green inline-block"></span>
+      <span class="w-4 h-3 bg-term-yellow inline-block"></span>
+      <span class="w-4 h-3 bg-term-blue inline-block"></span>
+      <span class="w-4 h-3 bg-term-purple inline-block"></span>
+      <span class="w-4 h-3 bg-cyan-400 inline-block"></span>
+      <span class="w-4 h-3 bg-white inline-block"></span>
+    </div>
+  </div>
+</div>`
+                    };
+                }
+
+                case 'env':
+                    return { text: Object.entries(state.env).map(([k, v]) => `${k}=${v}`).join('\n') };
+
+                case 'history':
+                    return { text: state.history.map((h, i) => `  ${String(i + 1).padStart(3, ' ')}  ${h}`).join('\n') };
+
+                case 'alias': {
+                    if (positional.length === 0) {
+                        return { text: Object.entries(state.aliases).map(([k, v]) => `alias ${k}='${v}'`).join('\n') };
+                    }
+                    const rawAssign = args.join(' ');
+                    const eqIdx = rawAssign.indexOf('=');
+                    if (eqIdx === -1) {
+                        const val = state.aliases[positional[0]];
+                        return val ? { text: `alias ${positional[0]}='${val}'` } : { error: `bash: alias: ${positional[0]}: não encontrado` };
+                    }
+                    const name = rawAssign.slice(0, eqIdx).trim();
+                    const val = rawAssign.slice(eqIdx + 1).replace(/^['"]|['"]$/g, '');
+                    state.aliases[name] = val;
+                    return { text: '' };
+                }
+
+                case 'unalias': {
+                    if (!positional[0]) return { error: 'unalias: uso: unalias nome' };
+                    delete state.aliases[positional[0]];
+                    return { text: '' };
+                }
+
+                case 'which': {
+                    if (!positional[0]) return { error: 'which: operando faltando' };
+                    return { text: `/usr/bin/${positional[0]}` };
+                }
+
+                case 'whatis': {
+                    const descs = {
+                        ls: 'ls (1) - lista o conteúdo de diretórios',
+                        grep: 'grep (1) - imprime linhas que correspondem a padrões',
+                        tar: 'tar (1) - utilitário de arquivamento e compactação',
+                        systemctl: 'systemctl (1) - controla o gerenciador de serviços systemd',
+                        ip: 'ip (8) - exibe/manipula roteamento, dispositivos de rede e interfaces',
+                        chmod: 'chmod (1) - altera permissões de acesso de arquivos'
+                    };
+                    const target = positional[0] || 'whatis';
+                    return { text: descs[target] || `${target} (1) - utilitário de linha de comando Linux` };
+                }
+
+                case 'man': {
+                    const topic = positional[0] || 'bash';
+                    openOverlay(`MANUAL: ${topic.toUpperCase()}(1)`, 'Pressione Esc ou Sair para fechar', `NAME\n    ${topic} - utilitário padrão do sistema operacional GNU/Linux\n\nSYNOPSIS\n    ${topic} [OPÇÕES]... [ARGUMENTOS]...\n\nDESCRIPTION\n    Este comando faz parte do conjunto de ferramentas de administração e manipulação do console Linux.\n    Use flags como -h ou --help para opções rápidas.\n\nEXAMPLES\n    Consulte a aba "Comandos (70+)" no painel lateral para exemplos interativos.`, false);
+                    return { text: '' };
+                }
+
+                case 'echo':
+                    return { text: positional.join(' ') };
+
+                case 'cd': {
+                    const target = positional[0] || '~';
+                    const resolved = resolvePath(target);
+                    if (!resolved.node) return { error: `bash: cd: ${target}: Arquivo ou diretório inexistente` };
+                    if (resolved.node.type !== 'dir') return { error: `bash: cd: ${target}: Não é um diretório` };
+                    state.prevCwd = state.cwd;
+                    state.cwd = resolved.path;
+                    updatePrompt();
+                    return { text: '' };
+                }
+
+                case 'ls': {
+                    const showAll = flags.includes('a') || flags.includes('A');
+                    const longFormat = flags.includes('l');
+                    const target = positional[0] || '.';
+                    const resolved = resolvePath(target);
+
+                    if (!resolved.node) return { error: `ls: não foi possível acessar '${target}': Arquivo ou diretório inexistente` };
+                    if (resolved.node.type === 'file') {
+                        return { text: longFormat ? `${resolved.node.permissions} 1 ${resolved.node.owner} ${resolved.node.group || resolved.node.owner} ${(resolved.node.content || '').length} ${resolved.node.modified} ${resolved.name}` : resolved.name };
+                    }
+
+                    let entries = Object.entries(resolved.node.children || {});
+                    if (!showAll) entries = entries.filter(([name]) => !name.startsWith('.'));
+                    entries.sort(([a], [b]) => a.localeCompare(b));
+
+                    if (flags.includes('a')) {
+                        entries = [['.', resolved.node], ['..', resolved.parent || resolved.node], ...entries];
+                    }
+
+                    if (entries.length === 0) return { text: '' };
+
+                    if (longFormat) {
+                        const lines = [`total ${entries.length * 4}`];
+                        for (const [name, node] of entries) {
+                            const size = node.type === 'dir' ? 4096 : (node.content || '').length;
+                            const isExec = node.permissions?.includes('x') && node.type === 'file';
+                            const color = node.type === 'dir' ? 'text-term-blue font-bold' : (isExec ? 'text-term-green font-semibold' : 'text-term-text');
+                            lines.push(`${escapeHtml(node.permissions)} 1 ${escapeHtml(node.owner).padEnd(9)} ${escapeHtml(node.group || node.owner).padEnd(9)} ${String(size).padStart(5, ' ')} ${node.modified} <span class="${color}">${escapeHtml(name)}${node.type === 'dir' ? '/' : ''}</span>`);
+                        }
+                        return { html: `<div class="whitespace-pre font-mono">${lines.join('\n')}</div>`, text: entries.map(([n]) => n).join('\n') };
+                    }
+                    const itemsHtml = entries.map(([name, node]) => {
+                        const isExec = node.permissions?.includes('x') && node.type === 'file';
+                        const color = node.type === 'dir' ? 'text-term-blue font-bold' : (isExec ? 'text-term-green font-semibold' : 'text-term-text');
+                        return `<span class="${color}">${escapeHtml(name)}${node.type === 'dir' ? '/' : ''}</span>`;
+                    });
+                    return { html: `<div class="flex flex-wrap gap-x-5 gap-y-1">${itemsHtml.join('')}</div>`, text: entries.map(([n]) => n).join('\n') };
+                }
+
+                case 'mkdir': {
+                    if (positional.length === 0) return { error: 'mkdir: operando faltando' };
+                    const recursive = flags.includes('p');
+                    for (const dirArg of positional) {
+                        if (recursive) {
+                            const parts = normalizePath(dirArg).split('/').filter(Boolean);
+                            let curr = state.fs;
+                            for (const part of parts) {
+                                if (!curr.children[part]) {
+                                    curr.children[part] = { type: 'dir', permissions: 'drwxr-xr-x', owner: state.user, group: state.user, modified: now(), children: {} };
+                                }
+                                curr = curr.children[part];
+                            }
+                        } else {
+                            const resolved = resolvePath(dirArg);
+                            if (resolved.node) return { error: `mkdir: não foi possível criar o diretório '${dirArg}': Arquivo existe` };
+                            if (!resolved.parent || resolved.parent.type !== 'dir') return { error: `mkdir: diretório pai inexistente` };
+                            resolved.parent.children[resolved.name] = { type: 'dir', permissions: 'drwxr-xr-x', owner: state.user, group: state.user, modified: now(), children: {} };
+                        }
+                    }
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'rmdir': {
+                    if (positional.length === 0) return { error: 'rmdir: operando faltando' };
+                    const resolved = resolvePath(positional[0]);
+                    if (!resolved.node) return { error: `rmdir: '${positional[0]}': Arquivo ou diretório inexistente` };
+                    if (resolved.node.type !== 'dir') return { error: `rmdir: '${positional[0]}': Não é um diretório` };
+                    if (Object.keys(resolved.node.children || {}).length > 0) return { error: `rmdir: falha ao remover '${positional[0]}': Diretório não está vazio` };
+                    delete resolved.parent.children[resolved.name];
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'touch': {
+                    if (positional.length === 0) return { error: 'touch: operando de arquivo faltando' };
+                    for (const f of positional) {
+                        const res = resolvePath(f);
+                        if (!res.parent || res.parent.type !== 'dir') return { error: `touch: '${f}': Diretório inexistente` };
+                        if (res.node) res.node.modified = now();
+                        else res.parent.children[res.name] = { type: 'file', permissions: '-rw-r--r--', owner: state.user, group: state.user, modified: now(), content: '' };
+                    }
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'file': {
+                    if (!positional[0]) return { error: 'file: operando faltando' };
+                    const res = resolvePath(positional[0]);
+                    if (!res.node) return { error: `${positional[0]}: cannot open (No such file or directory)` };
+                    if (res.node.type === 'dir') return { text: `${positional[0]}: directory` };
+                    if (res.node.isArchive) return { text: `${positional[0]}: Zip archive data, at least v2.0 to extract` };
+                    if (positional[0].endsWith('.sh')) return { text: `${positional[0]}: Bourne-Again shell script, ASCII text executable` };
+                    return { text: `${positional[0]}: UTF-8 Unicode text` };
+                }
+
+                case 'ln': {
+                    if (positional.length < 2) return { error: 'ln: operando de destino faltando' };
+                    const target = positional[0];
+                    const linkName = positional[1];
+                    const resLink = resolvePath(linkName);
+                    if (!resLink.parent) return { error: `ln: diretório inexistente` };
+                    const targetRes = resolvePath(target);
+                    if (targetRes.node) {
+                        resLink.parent.children[resLink.name] = cloneNode(targetRes.node);
+                        resLink.parent.children[resLink.name].permissions = 'lrwxrwxrwx';
+                    } else {
+                        resLink.parent.children[resLink.name] = { type: 'file', permissions: 'lrwxrwxrwx', owner: state.user, modified: now(), content: `-> ${target}` };
+                    }
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'cp': {
+                    if (positional.length < 2) return { error: 'cp: operando faltando' };
+                    const src = resolvePath(positional[0]);
+                    const dest = resolvePath(positional[1]);
+                    if (!src.node) return { error: `cp: '${positional[0]}': Arquivo ou diretório inexistente` };
+                    if (src.node.type === 'dir' && !flags.includes('r')) return { error: `cp: -r não especificado; omitindo diretório '${positional[0]}'` };
+                    const copy = cloneNode(src.node);
+                    if (dest.node && dest.node.type === 'dir') dest.node.children[src.name] = copy;
+                    else if (dest.parent) dest.parent.children[dest.name] = copy;
+                    else return { error: `cp: destino inválido` };
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'mv': {
+                    if (positional.length < 2) return { error: 'mv: operando faltando' };
+                    const src = resolvePath(positional[0]);
+                    const dest = resolvePath(positional[1]);
+                    if (!src.node) return { error: `mv: '${positional[0]}': Arquivo ou diretório inexistente` };
+                    if (dest.node && dest.node.type === 'dir') {
+                        dest.node.children[src.name] = src.node;
+                        delete src.parent.children[src.name];
+                    } else if (dest.parent) {
+                        dest.parent.children[dest.name] = src.node;
+                        delete src.parent.children[src.name];
+                    } else return { error: `mv: destino inválido` };
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'rm': {
+                    if (positional.length === 0) return { error: 'rm: operando faltando' };
+                    const rec = flags.includes('r') || flags.includes('R');
+                    for (const t of positional) {
+                        const res = resolvePath(t);
+                        if (!res.node) {
+                            if (flags.includes('f')) continue;
+                            return { error: `rm: não foi possível remover '${t}': Arquivo ou diretório inexistente` };
+                        }
+                        if (['/', '/home', '/home/estudante'].includes(res.path)) return { error: `rm: operação protegida em '${res.path}'` };
+                        if (res.node.type === 'dir' && !rec) return { error: `rm: '${t}': É um diretório (use rm -r)` };
+                        delete res.parent.children[res.name];
+                    }
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'shred': {
+                    if (!positional[0]) return { error: 'shred: operando de arquivo faltando' };
+                    const res = resolvePath(positional[0]);
+                    if (!res.node || res.node.type !== 'file') return { error: `shred: ${positional[0]}: Arquivo inválido` };
+                    res.node.content = 'x9#K!0@mZ$8pL&2vQ*7wR^4nB%1cT(6yH)3jG_5fD+8sA=0';
+                    if (flags.includes('u')) {
+                        delete res.parent.children[res.name];
+                        updateVisualTree();
+                        return { text: `shred: ${positional[0]}: sobrescrito (3 passagens) e removido` };
+                    }
+                    return { text: `shred: ${positional[0]}: conteúdo sobrescrito com dados aleatórios` };
+                }
+
+                case 'find':
+                case 'locate': {
+                    const baseDir = cmd === 'find' && positional[0] && !positional[0].startsWith('-') ? positional[0] : (cmd === 'find' ? '.' : '/');
+                    let pattern = '';
+                    const nameIdx = args.indexOf('-name');
+                    if (nameIdx !== -1 && args[nameIdx + 1]) {
+                        pattern = args[nameIdx + 1].replace(/\*/g, '.*');
+                    } else if (cmd === 'locate' && positional[0]) {
+                        pattern = positional[0].replace(/\*/g, '.*');
+                    }
+                    const regex = new RegExp(pattern || '.*', 'i');
+                    const startNode = resolvePath(baseDir);
+                    if (!startNode.node) return { error: `find: '${baseDir}': Arquivo ou diretório inexistente` };
+
+                    const results = [];
+                    function walk(node, currentPath) {
+                        const baseName = currentPath.split('/').pop() || '/';
+                        if (regex.test(baseName)) results.push(currentPath);
+                        if (node.type === 'dir' && node.children) {
+                            for (const [k, child] of Object.entries(node.children)) {
+                                walk(child, currentPath === '/' ? `/${k}` : `${currentPath}/${k}`);
+                            }
+                        }
+                    }
+                    walk(startNode.node, startNode.path);
+                    return { text: results.join('\n') };
+                }
+
+                case 'tar': {
+                    if (positional.length === 0) return { error: 'tar: você deve especificar uma das opções' };
+                    const archiveName = positional[0];
+                    if (flags.includes('c')) {
+                        const sourceTarget = positional[1] || '.';
+                        const resArch = resolvePath(archiveName);
+                        if (!resArch.parent) return { error: `tar: caminho inválido` };
+                        resArch.parent.children[resArch.name] = {
+                            type: 'file',
+                            permissions: '-rw-r--r--',
+                            owner: state.user,
+                            modified: now(),
+                            isArchive: true,
+                            archiveFiles: { 'arquivo_extraido_tar.txt': `Conteúdo restaurado de ${sourceTarget}` },
+                            content: `[Arquivo Tar Gzip: ${sourceTarget}]`
+                        };
+                        updateVisualTree();
+                        return { text: flags.includes('v') ? `tar: arquivando ${sourceTarget} -> ${archiveName}` : '' };
+                    } else if (flags.includes('x')) {
+                        const resArch = resolvePath(archiveName);
+                        if (!resArch.node) return { error: `tar: ${archiveName}: Não é possível abrir: Arquivo inexistente` };
+                        const currDir = resolvePath('.').node;
+                        currDir.children['extraido_' + archiveName.replace(/\.tar\.gz|\.tgz/g, '')] = {
+                            type: 'dir',
+                            permissions: 'drwxr-xr-x',
+                            owner: state.user,
+                            modified: now(),
+                            children: {
+                                'restaurado.txt': { type: 'file', permissions: '-rw-r--r--', owner: state.user, modified: now(), content: 'Dados extraídos com tar -x!' }
+                            }
+                        };
+                        updateVisualTree();
+                        return { text: flags.includes('v') ? `tar: extraindo ${archiveName}... concluído.` : '' };
+                    }
+                    return { text: 'tar: use -czvf arquivo.tar.gz pasta/ para compactar ou -xzvf para extrair' };
+                }
+
+                case 'zip': {
+                    if (positional.length < 2) return { error: 'zip: uso: zip arquivo.zip origem' };
+                    const zipName = positional[0].endsWith('.zip') ? positional[0] : positional[0] + '.zip';
+                    const resZip = resolvePath(zipName);
+                    if (!resZip.parent) return { error: 'zip: caminho inválido' };
+                    resZip.parent.children[resZip.name] = {
+                        type: 'file',
+                        permissions: '-rw-r--r--',
+                        owner: state.user,
+                        modified: now(),
+                        isArchive: true,
+                        archiveFiles: { 'conteudo_zip.txt': `Compactado de ${positional.slice(1).join(', ')}` },
+                        content: '[Arquivo ZIP]'
+                    };
+                    updateVisualTree();
+                    return { text: `  adding: ${positional.slice(1).join(', ')} (deflated 64%)` };
+                }
+
+                case 'unzip': {
+                    if (!positional[0]) return { error: 'unzip: especifique o arquivo .zip' };
+                    const resZip = resolvePath(positional[0]);
+                    if (!resZip.node) return { error: `unzip: cannot find or open ${positional[0]}` };
+                    const currDir = resolvePath('.').node;
+                    const files = resZip.node.archiveFiles || { 'extraido.txt': 'Conteúdo extraído via unzip!' };
+                    const outLines = [`Archive:  ${positional[0]}`];
+                    for (const [fname, fcontent] of Object.entries(files)) {
+                        currDir.children[fname] = { type: 'file', permissions: '-rw-r--r--', owner: state.user, modified: now(), content: fcontent };
+                        outLines.push(`  inflating: ${fname}`);
+                    }
+                    updateVisualTree();
+                    return { text: outLines.join('\n') };
+                }
+
+                case 'cat': {
+                    if (positional.length === 0 && stdinText !== null) return { text: stdinText };
+                    if (positional.length === 0) return { error: 'cat: operando de arquivo faltando' };
+                    const out = [];
+                    for (const f of positional) {
+                        const res = resolvePath(f);
+                        if (!res.node) return { error: `cat: ${f}: Arquivo ou diretório inexistente` };
+                        if (res.node.type === 'dir') return { error: `cat: ${f}: É um diretório` };
+                        const lines = (res.node.content || '').split('\n');
+                        out.push(flags.includes('n') ? lines.map((l, idx) => `${String(idx + 1).padStart(4, ' ')}  ${l}`).join('\n') : (res.node.content || ''));
+                    }
+                    return { text: out.join('\n') };
+                }
+
+                case 'less': {
+                    if (!positional[0]) return { error: 'less: operando de arquivo faltando' };
+                    const res = resolvePath(positional[0]);
+                    if (!res.node || res.node.type === 'dir') return { error: `less: ${positional[0]}: Arquivo inválido` };
+                    openOverlay(`LESS: ${res.path}`, 'Visualizador Interativo (Pressione Sair ou Esc)', res.node.content || '(arquivo vazio)', false);
+                    return { text: '' };
+                }
+
+                case 'nano':
+                case 'vim':
+                case 'vi': {
+                    const target = positional[0] || 'novo_arquivo.txt';
+                    const res = resolvePath(target);
+                    if (res.node && res.node.type === 'dir') return { error: `${cmd}: ${target}: É um diretório` };
+                    const initialText = res.node ? (res.node.content || '') : '';
+                    openOverlay(`${cmd === 'nano' ? 'GNU nano 7.2' : 'VIM - Vi Improved'} — ${target}`, 'Edite o texto abaixo e clique em Salvar', initialText, true, (newContent) => {
+                        if (res.node) {
+                            res.node.content = newContent;
+                            res.node.modified = now();
+                        } else if (res.parent) {
+                            res.parent.children[res.name] = { type: 'file', permissions: '-rw-r--r--', owner: state.user, modified: now(), content: newContent };
+                        }
+                        updateVisualTree();
+                        showToast(`Arquivo "${target}" salvo!`);
+                    });
+                    return { text: '' };
+                }
+
+                case 'head':
+                case 'tail': {
+                    let count = 5;
+                    const nIdx = args.indexOf('-n');
+                    if (nIdx !== -1 && args[nIdx + 1]) count = parseInt(args[nIdx + 1], 10) || 5;
+                    const fileArg = positional.find(p => isNaN(Number(p)));
+                    let content = stdinText;
+                    if (fileArg) {
+                        const res = resolvePath(fileArg);
+                        if (!res.node || res.node.type === 'dir') return { error: `${cmd}: '${fileArg}': Arquivo inválido` };
+                        content = res.node.content || '';
+                    }
+                    if (content === null) return { error: `${cmd}: arquivo não especificado` };
+                    const lines = content.split('\n');
+                    return { text: (cmd === 'head' ? lines.slice(0, count) : lines.slice(-count)).join('\n') };
+                }
+
+                case 'grep': {
+                    if (positional.length === 0) return { error: 'Uso: grep [PADRÃO] [ARQUIVO]' };
+                    const pattern = positional[0];
+                    const ignoreCase = flags.includes('i');
+                    const regex = new RegExp(pattern, ignoreCase ? 'gi' : 'g');
+                    let source = stdinText;
+                    if (positional[1]) {
+                        const res = resolvePath(positional[1]);
+                        if (!res.node || res.node.type === 'dir') return { error: `grep: ${positional[1]}: Arquivo inválido` };
+                        source = res.node.content || '';
+                    }
+                    if (source === null) return { error: 'grep: nenhuma entrada fornecida' };
+                    const matched = source.split('\n').filter(l => regex.test(l));
+                    if (flags.includes('c')) return { text: String(matched.length) };
+                    if (matched.length === 0) return { text: '' };
+                    const html = matched.map(l => escapeHtml(l).replace(new RegExp(escapeHtml(pattern), ignoreCase ? 'gi' : 'g'), m => `<span class="text-term-red font-bold underline">${m}</span>`)).join('\n');
+                    return { html: `<div class="whitespace-pre-wrap">${html}</div>`, text: matched.join('\n') };
+                }
+
+                case 'sed': {
+                    if (positional.length === 0) return { error: 'sed: expressão faltando (ex: sed "s/antigo/novo/g" arquivo)' };
+                    const expr = positional[0];
+                    const match = expr.match(/^s\/(.+?)\/(.*?)\/([gi]*)$/);
+                    if (!match) return { error: 'sed: sintaxe suportada: s/padrão/substituição/g' };
+                    const [, pat, rep, mod] = match;
+                    let content = stdinText;
+                    if (positional[1]) {
+                        const res = resolvePath(positional[1]);
+                        if (!res.node || res.node.type === 'dir') return { error: `sed: ${positional[1]}: Arquivo inválido` };
+                        content = res.node.content || '';
+                        const updated = content.replace(new RegExp(pat, mod || 'g'), rep);
+                        if (flags.includes('i')) res.node.content = updated;
+                        return { text: flags.includes('i') ? '' : updated };
+                    }
+                    return { text: (content || '').replace(new RegExp(pat, mod || 'g'), rep) };
+                }
+
+                case 'awk': {
+                    if (positional.length === 0) return { error: 'awk: programa faltando' };
+                    const prog = positional[0];
+                    const fIdx = args.findIndex(a => a.startsWith('-F'));
+                    const delim = fIdx !== -1 ? (args[fIdx].slice(2) || args[fIdx + 1] || ' ') : /\s+/;
+                    const colMatch = prog.match(/\$(\d+)/);
+                    const colIdx = colMatch ? parseInt(colMatch[1], 10) - 1 : 0;
+                    let content = stdinText;
+                    const fileArg = positional[positional.length - 1];
+                    if (fileArg && fileArg !== prog) {
+                        const res = resolvePath(fileArg);
+                        if (res.node && res.node.type === 'file') content = res.node.content || '';
+                    }
+                    if (!content) return { text: '' };
+                    return { text: content.split('\n').map(line => (line.split(delim)[colIdx] || '')).join('\n') };
+                }
+
+                case 'cut': {
+                    const dArg = args.find(a => a.startsWith('-d'));
+                    const fArg = args.find(a => a.startsWith('-f'));
+                    const delim = dArg ? dArg.slice(2) : '\t';
+                    const fields = fArg ? fArg.slice(2).split(',').map(n => parseInt(n, 10) - 1) : [0];
+                    let content = stdinText;
+                    if (positional[0]) {
+                        const res = resolvePath(positional[0]);
+                        if (!res.node || res.node.type === 'dir') return { error: `cut: ${positional[0]}: Arquivo inválido` };
+                        content = res.node.content || '';
+                    }
+                    if (!content) return { text: '' };
+                    return { text: content.split('\n').map(l => { const parts = l.split(delim); return fields.map(i => parts[i] || '').join(delim); }).join('\n') };
+                }
+
+                case 'sort': {
+                    let content = stdinText;
+                    if (positional[0]) {
+                        const res = resolvePath(positional[0]);
+                        if (!res.node || res.node.type === 'dir') return { error: `sort: ${positional[0]}: Arquivo inválido` };
+                        content = res.node.content || '';
+                    }
+                    if (!content) return { text: '' };
+                    const lines = content.split('\n').sort((a, b) => a.localeCompare(b));
+                    if (flags.includes('r')) lines.reverse();
+                    return { text: lines.join('\n') };
+                }
+
+                case 'diff': {
+                    if (positional.length < 2) return { error: 'diff: faltando operando após arquivo' };
+                    const f1 = resolvePath(positional[0]);
+                    const f2 = resolvePath(positional[1]);
+                    if (!f1.node || !f2.node) return { error: 'diff: arquivo inexistente' };
+                    if (f1.node.content === f2.node.content) return { text: '' };
+                    return { text: `--- ${positional[0]}\n+++ ${positional[1]}\n@@ -1 +1 @@\n- ${(f1.node.content || '').split('\n')[0]}\n+ ${(f2.node.content || '').split('\n')[0]}` };
+                }
+
+                case 'tee': {
+                    const content = stdinText || '';
+                    if (positional[0]) {
+                        const res = resolvePath(positional[0]);
+                        if (res.parent) {
+                            if (res.node && flags.includes('a')) res.node.content += '\n' + content;
+                            else res.parent.children[res.name] = { type: 'file', permissions: '-rw-r--r--', owner: state.user, modified: now(), content };
+                            updateVisualTree();
+                        }
+                    }
+                    return { text: content };
+                }
+
+                case 'wc': {
+                    let content = stdinText;
+                    if (positional[0]) {
+                        const res = resolvePath(positional[0]);
+                        if (!res.node || res.node.type === 'dir') return { error: `wc: ${positional[0]}: Arquivo inválido` };
+                        content = res.node.content || '';
+                    }
+                    if (content === null) return { error: 'wc: arquivo não especificado' };
+                    const lines = content ? content.split('\n').length : 0;
+                    const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+                    const bytes = content.length;
+                    if (flags.includes('l')) return { text: `${lines}${positional[0] ? ' ' + positional[0] : ''}` };
+                    if (flags.includes('w')) return { text: `${words}${positional[0] ? ' ' + positional[0] : ''}` };
+                    return { text: ` ${lines}  ${words} ${bytes}${positional[0] ? ' ' + positional[0] : ''}` };
+                }
+
+                case 'chmod': {
+                    if (positional.length < 2) return { error: 'chmod: operando faltando' };
+                    const target = resolvePath(positional[1]);
+                    if (!target.node) return { error: `chmod: '${positional[1]}': Arquivo ou diretório inexistente` };
+                    const pfx = target.node.type === 'dir' ? 'd' : '-';
+                    if (['+x', '755', '777', '750'].includes(positional[0])) target.node.permissions = pfx + 'rwxr-xr-x';
+                    else if (['-x', '644', '600'].includes(positional[0])) target.node.permissions = pfx + 'rw-r--r--';
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'chown': {
+                    if (positional.length < 2) return { error: 'chown: operando faltando' };
+                    const [newOwner, newGroup] = positional[0].split(':');
+                    const target = resolvePath(positional[1]);
+                    if (!target.node) return { error: `chown: '${positional[1]}': Arquivo ou diretório inexistente` };
+                    function applyOwner(node) {
+                        if (newOwner) node.owner = newOwner;
+                        if (newGroup) node.group = newGroup;
+                        if (flags.includes('R') && node.children) Object.values(node.children).forEach(applyOwner);
+                    }
+                    applyOwner(target.node);
+                    updateVisualTree();
+                    return { text: '' };
+                }
+
+                case 'useradd':
+                case 'adduser': {
+                    const newUser = positional[positional.length - 1];
+                    if (!newUser) return { error: `${cmd}: informe o nome do usuário` };
+                    if (state.users[newUser]) return { error: `${cmd}: usuário '${newUser}' já existe` };
+                    state.users[newUser] = { uid: 1001 + Object.keys(state.users).length, gid: 1001, home: `/home/${newUser}`, shell: '/bin/bash', groups: [newUser] };
+                    state.fs.children.home.children[newUser] = { type: 'dir', permissions: 'drwxr-xr-x', owner: newUser, group: newUser, modified: now(), children: {} };
+                    return { text: cmd === 'adduser' ? `Adicionando usuário '${newUser}'...\nCriando diretório pessoal '/home/${newUser}'...\nConcluído.` : '' };
+                }
+
+                case 'usermod': {
+                    const targetUser = positional[positional.length - 1];
+                    if (!targetUser || !state.users[targetUser]) return { error: `usermod: usuário '${targetUser || ''}' não existe` };
+                    const gIdx = args.indexOf('-aG');
+                    if (gIdx !== -1 && args[gIdx + 1]) {
+                        args[gIdx + 1].split(',').forEach(g => {
+                            if (!state.users[targetUser].groups.includes(g)) state.users[targetUser].groups.push(g);
+                        });
+                    }
+                    return { text: '' };
+                }
+
+                case 'userdel':
+                case 'deluser': {
+                    const targetUser = positional[positional.length - 1];
+                    if (!targetUser || !state.users[targetUser]) return { error: `${cmd}: usuário '${targetUser || ''}' não existe` };
+                    if (['root', 'estudante'].includes(targetUser)) return { error: `${cmd}: não é permitido remover usuário protegido '${targetUser}'` };
+                    delete state.users[targetUser];
+                    if (flags.includes('r')) delete state.fs.children.home.children[targetUser];
+                    return { text: '' };
+                }
+
+                case 'passwd': {
+                    const targetUser = positional[0] || state.user;
+                    return { text: `passwd: senha atualizada com sucesso para ${targetUser}` };
+                }
+
+                case 'su': {
+                    const targetUser = positional[0] || 'root';
+                    if (!state.users[targetUser]) return { error: `su: usuário ${targetUser} não existe` };
+                    state.user = targetUser;
+                    state.env.USER = targetUser;
+                    if (targetUser === 'root') state.cwd = '/etc';
+                    updatePrompt();
+                    return { text: '' };
+                }
+
+                case 'visudo':
+                    return { text: '/etc/sudoers: sintaxe verificada e validada com sucesso (0 erros).' };
+
+                case 'ps': {
+                    const header = 'USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND';
+                    const rows = state.processes.map(p => `${p.user.padEnd(10)} ${String(p.pid).padStart(5)}  ${p.cpu.padStart(3)}  ${p.mem.padStart(3)}  42180  8420 ${p.tty.padEnd(8)} Ss   08:30   ${p.time} ${p.cmd}`);
+                    return { text: [header, ...rows].join('\n') };
+                }
+
+                case 'top':
+                case 'htop': {
+                    const lines = [
+                        `top - ${now()} up 4:18,  1 user,  load average: 0.24, 0.19, 0.15`,
+                        `Tasks: ${state.processes.length} total,   1 running, ${state.processes.length - 1} sleeping,   0 stopped`,
+                        `%Cpu(s):  3.2 us,  1.1 sy,  0.0 ni, 95.4 id,  0.3 wa`,
+                        `MiB Mem :   8192.0 total,   5120.4 free,   1420.2 used,   1651.4 buff/cache`,
+                        ``,
+                        `  PID USER      PR  NI    VIRT    RES  %CPU %MEM     TIME+ COMMAND`,
+                        ...state.processes.map(p => `${String(p.pid).padStart(5)} ${p.user.padEnd(9)} 20   0   42180   8420   ${p.cpu.padStart(3)}  ${p.mem.padStart(3)}  ${p.time} ${p.cmd}`)
+                    ];
+                    openOverlay(`${cmd.toUpperCase()} — Monitor Interativo de Processos`, 'Pressione Sair ou Esc para voltar ao shell', lines.join('\n'), false);
+                    return { text: '' };
+                }
+
+                case 'kill':
+                case 'pkill': {
+                    const target = positional[positional.length - 1];
+                    if (!target) return { error: `${cmd}: especifique o PID ou nome do processo` };
+                    const idx = state.processes.findIndex(p => String(p.pid) === target || p.cmd.includes(target));
+                    if (idx === -1) return { error: `${cmd}: (${target}) - Processo inexistente` };
+                    if (state.processes[idx].pid <= 1) return { error: `${cmd}: operação não permitida no PID 1` };
+                    const killed = state.processes.splice(idx, 1)[0];
+                    return { text: `[1]+  Terminated              ${killed.cmd} (PID ${killed.pid})` };
+                }
+
+                case 'free':
+                    return { text: '               total        used        free      shared  buff/cache   available\nMem:           7.8Gi       1.4Gi       5.0Gi        24Mi       1.6Gi       6.1Gi\nSwap:          2.0Gi          0B       2.0Gi' };
+
+                case 'uptime':
+                    return { text: ` ${now()} up 4:18,  1 user,  load average: 0.24, 0.19, 0.15` };
+
+                case 'df':
+                    return { text: 'Filesystem     Type      Size  Used Avail Use% Mounted on\n/dev/sda1      ext4       50G   12G   36G  25% /\ntmpfs          tmpfs     3.9G     0  3.9G   0% /dev/shm\n/dev/sdb1      ext4      100G   28G   67G  30% /mnt/dados' };
+
+                case 'du': {
+                    const target = positional[0] || '.';
+                    const res = resolvePath(target);
+                    if (!res.node) return { error: `du: '${target}': Arquivo ou diretório inexistente` };
+                    return { text: `24K\t${target}` };
+                }
+
+                case 'lsblk':
+                    return { text: 'NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS\nsda      8:0    0   50G  0 disk \n└─sda1   8:1    0   50G  0 part /\nsdb      8:16   0  100G  0 disk \n└─sdb1   8:17   0  100G  0 part /mnt/dados' };
+
+                case 'mount':
+                    if (positional.length === 0) return { text: '/dev/sda1 on / type ext4 (rw,relatime)\n/dev/sdb1 on /mnt/dados type ext4 (rw,relatime)' };
+                    return { text: `Dispositivo ${positional[0]} montado em ${positional[1] || '/mnt'} com sucesso.` };
+
+                case 'umount':
+                    return { text: positional[0] ? `Dispositivo ${positional[0]} desmontado.` : 'umount: especifique o ponto de montagem' };
+
+                case 'systemctl': {
+                    const action = positional[0] || 'status';
+                    const svcName = (positional[1] || 'nginx').replace('.service', '');
+                    const svc = state.services[svcName];
+                    if (!svc) return { error: `Unit ${svcName}.service could not be found.` };
+
+                    if (action === 'start') { svc.active = true; return { text: '' }; }
+                    if (action === 'stop') { svc.active = false; return { text: '' }; }
+                    if (action === 'restart') { svc.active = true; return { text: '' }; }
+                    if (action === 'enable') { svc.enabled = true; if (flags.includes('now')) svc.active = true; return { text: `Created symlink /etc/systemd/system/multi-user.target.wants/${svcName}.service` }; }
+                    if (action === 'disable') { svc.enabled = false; return { text: `Removed "/etc/systemd/system/multi-user.target.wants/${svcName}.service".` }; }
+
+                    return {
+                        html: `<div class="whitespace-pre-wrap">● ${svcName}.service - ${svc.desc}
+     Loaded: loaded (/lib/systemd/system/${svcName}.service; <span class="text-term-blue">${svc.enabled ? 'enabled' : 'disabled'}</span>)
+     Active: <span class="${svc.active ? 'text-term-green font-bold' : 'text-term-red font-bold'}">${svc.active ? 'active (running)' : 'inactive (dead)'}</span> since Mon 2026-12-08 08:30:01 -03
+   Main PID: ${svc.pid} (${svcName})</div>`
+                    };
+                }
+
+                case 'journalctl':
+                    return { text: `Dec 08 08:30:01 webterm systemd[1]: Starting ${positional[1] || 'system'}...\nDec 08 08:30:02 webterm systemd[1]: Started service successfully.\nDec 08 10:15:10 webterm kernel: Audit: session active for user estudante.` };
+
+                case 'dmesg':
+                    return { text: '[    0.000000] Linux version 6.8.0-45-generic (buildd@lcy02-amd64)\n[    0.412890] ACPI: Core revision 20230628\n[    1.104512] ext4 filesystem mounted at / with ordered data mode\n[    1.892011] eth0: Link is Up - 1Gbps/Full' };
+
+                case 'crontab': {
+                    if (flags.includes('l')) return { text: state.crontab.join('\n') };
+                    if (flags.includes('e')) {
+                        openOverlay('CRONTAB — Tarefas Agendadas do Usuário', 'Edite os agendamentos cron e clique em Salvar', state.crontab.join('\n'), true, (newCron) => {
+                            state.crontab = newCron.split('\n').filter(Boolean);
+                            showToast('Crontab atualizado com sucesso!');
+                        });
+                        return { text: '' };
+                    }
+                    return { text: 'uso: crontab [-l | -e]' };
+                }
+
+                case 'ip': {
+                    const sub = positional[0] || 'a';
+                    if (sub.startsWith('r')) {
+                        return { text: 'default via 192.168.1.1 dev eth0 proto dhcp metric 100\n192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.42' };
+                    }
+                    return { text: '1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN\n    inet 127.0.0.1/8 scope host lo\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP\n    inet 192.168.1.42/24 brd 192.168.1.255 scope global dynamic eth0' };
+                }
+
+                case 'ss':
+                case 'netstat':
+                    return { text: 'Netid  State   Recv-Q  Send-Q   Local Address:Port    Peer Address:Port  Process\ntcp    LISTEN  0       128            0.0.0.0:22            0.0.0.0:*      users:(("sshd",pid=689,fd=3))\ntcp    LISTEN  0       511            0.0.0.0:80            0.0.0.0:*      users:(("nginx",pid=845,fd=6))\ntcp    LISTEN  0       128          127.0.0.1:5432          0.0.0.0:*      users:(("postgres",pid=912,fd=5))' };
+
+                case 'ping': {
+                    const host = positional[0] || 'google.com';
+                    return { text: `PING ${host} (142.250.219.14) 56(84) bytes of data.\n64 bytes from ${host} (142.250.219.14): icmp_seq=1 ttl=117 time=14.2 ms\n64 bytes from ${host} (142.250.219.14): icmp_seq=2 ttl=117 time=13.8 ms\n64 bytes from ${host} (142.250.219.14): icmp_seq=3 ttl=117 time=14.5 ms\n\n--- ${host} ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2003ms` };
+                }
+
+                case 'traceroute': {
+                    const host = positional[0] || 'google.com';
+                    return { text: `traceroute to ${host} (142.250.219.14), 30 hops max, 60 byte packets\n 1  gateway (192.168.1.1)  1.120 ms  1.045 ms\n 2  isp-core-br.net (200.160.2.1)  8.432 ms  8.210 ms\n 3  ${host} (142.250.219.14)  14.118 ms  14.009 ms` };
+                }
+
+                case 'dig':
+                case 'nslookup': {
+                    const domain = positional.find(p => !p.startsWith('+')) || 'google.com';
+                    if (args.includes('+short')) return { text: '142.250.219.14' };
+                    return { text: `Server:\t\t127.0.0.53\nAddress:\t127.0.0.53#53\n\nNon-authoritative answer:\nName:\t${domain}\nAddress: 142.250.219.14` };
+                }
+
+                case 'curl': {
+                    const url = positional[0] || 'https://example.com';
+                    if (flags.includes('I')) {
+                        return { text: `HTTP/2 200 OK\ncontent-type: text/html; charset=UTF-8\nserver: nginx/1.24.0 (Ubuntu)\nx-powered-by: WebTerm Sandbox` };
+                    }
+                    return { text: `{"status": "ok", "url": "${url}", "message": "Resposta simulada via curl com sucesso"}` };
+                }
+
+                case 'wget': {
+                    const url = positional[0];
+                    if (!url) return { error: 'wget: URL faltando' };
+                    const fileName = url.split('/').pop() || 'index.html';
+                    const currDir = resolvePath('.').node;
+                    currDir.children[fileName] = { type: 'file', permissions: '-rw-r--r--', owner: state.user, modified: now(), content: `Conteúdo baixado de ${url}` };
+                    updateVisualTree();
+                    return { text: `--${now()}--  ${url}\nResolvendo host... conectado.\nRequisição HTTP enviada, aguardando resposta... 200 OK\nSalvando em: ‘${fileName}’\n‘${fileName}’ salvo [1024/1024]` };
+                }
+
+                case 'scp':
+                case 'rsync': {
+                    if (positional.length < 2) return { error: `${cmd}: informe origem e destino` };
+                    return { text: `${cmd}: transferindo '${positional[0]}' -> '${positional[1]}'\nsent 4,096 bytes  received 128 bytes  8,448.00 bytes/sec\ntotal size is 4,096  speedup is 1.00` };
+                }
+
+                case 'apt':
+                case 'apt-get':
+                case 'dnf':
+                case 'yum':
+                case 'pacman': {
+                    const sub = positional[0] || 'update';
+                    const pkg = positional[1];
+                    if (sub === 'update') return { text: `Atingido:1 http://archive.ubuntu.com/ubuntu noble InRelease\nLendo listas de pacotes... Pronto (142 pacotes disponíveis para atualização).` };
+                    if (sub === 'upgrade') return { text: `Calculando atualização... Pronto.\n0 pacotes atualizados, 0 pacotes novos instalados.` };
+                    if (sub === 'install' || sub === '-S') {
+                        if (!pkg) return { error: `${cmd}: informe o nome do pacote` };
+                        if (!state.installedPackages.includes(pkg)) state.installedPackages.push(pkg);
+                        return { text: `Lendo listas de pacotes... Pronto\nConstruindo árvore de dependências... Pronto\nInstalando ${pkg}... Configurando ${pkg} (1.0.0)... Concluído!` };
+                    }
+                    if (sub === 'remove' || sub === '-R') {
+                        state.installedPackages = state.installedPackages.filter(p => p !== pkg);
+                        return { text: `Removendo ${pkg || 'pacote'}... Concluído.` };
+                    }
+                    return { text: `${cmd}: operação '${sub}' executada.` };
+                }
+
+                case 'jobs':
+                    return { text: state.jobs.map(j => `[${j.id}]+  ${j.status}                 ${j.cmd}`).join('\n') };
+
+                case 'time': {
+                    if (positional.length === 0) return { text: 'real\t0m0.001s\nuser\t0m0.000s\nsys\t0m0.001s' };
+                    const res = runBuiltinCommand(positional[0], positional.slice(1), null, isSudo);
+                    return {
+                        html: `${res.html || `<div class="whitespace-pre-wrap">${escapeHtml(res.text || '')}</div>`}<div class="text-term-muted text-xs mt-1">real\t0m0.012s | user\t0m0.008s | sys\t0m0.004s</div>`
+                    };
+                }
+
+                case 'watch': {
+                    const subCmd = positional.filter(p => isNaN(Number(p)));
+                    if (subCmd.length === 0) return { error: 'watch: especifique um comando' };
+                    const res = runBuiltinCommand(subCmd[0], subCmd.slice(1), null, isSudo);
+                    return {
+                        html: `<div class="text-term-yellow text-xs mb-1">Every 2.0s: ${escapeHtml(subCmd.join(' '))}</div>${res.html || `<div class="whitespace-pre-wrap">${escapeHtml(res.text || '')}</div>`}`
+                    };
+                }
+
+                case 'shutdown':
+                case 'reboot':
+                    return { text: flags.includes('c') ? 'Shutdown agendado cancelado.' : `Aviso do sistema: ${cmd} agendado. (Simulado no WebTerm)` };
+
+                case 'bash':
+                case 'sh':
+                case 'python3': {
+                    if (!positional[0]) return { text: '' };
+                    const scriptRes = resolvePath(positional[0]);
+                    if (!scriptRes.node) return { error: `${cmd}: ${positional[0]}: Arquivo ou diretório inexistente` };
+                    return executeScriptNode(scriptRes.node);
+                }
+
+                default: {
+                    if (cmd.startsWith('./') || cmd.startsWith('/')) {
+                        const scriptRes = resolvePath(cmd);
+                        if (!scriptRes.node) return { error: `bash: ${cmd}: Arquivo ou diretório inexistente` };
+                        if (scriptRes.node.type === 'dir') return { error: `bash: ${cmd}: É um diretório` };
+                        if (!scriptRes.node.permissions.includes('x')) return { error: `bash: ${cmd}: Permissão negada (use chmod +x ${cmd})` };
+                        return executeScriptNode(scriptRes.node);
+                    }
+                    return { error: `${cmd}: comando não encontrado. Digite 'help' para ver a lista de 70+ comandos.` };
+                }
+            }
+        }
+
+        function executeScriptNode(node) {
+            const lines = (node.content || '').split('\n').filter(l => l.trim() && !l.trim().startsWith('#'));
+            const outputs = [];
+            for (const line of lines) {
+                const res = parseCommandLine(line.trim());
+                if (res.error) return res;
+                if (res.text) outputs.push(res.text);
+            }
+            return { text: outputs.join('\n') };
+        }
+
+        // ============================================================================
+        // EDITOR / VISUALIZADOR MODAL (NANO, VIM, LESS, HTOP, MAN)
+        // ============================================================================
+
+        let overlaySaveCallback = null;
+
+        function openOverlay(title, subtitle, content, isEditable, onSave = null) {
+            const overlay = document.getElementById('interactive-overlay');
+            const bodyEl = document.getElementById('overlay-body');
+            const editorEl = document.getElementById('overlay-editor');
+            const saveBtn = document.getElementById('overlay-save-btn');
+
+            document.getElementById('overlay-title').textContent = title;
+            document.getElementById('overlay-subtitle').textContent = subtitle;
+            overlaySaveCallback = onSave;
+
+            if (isEditable) {
+                bodyEl.classList.add('hidden');
+                editorEl.classList.remove('hidden');
+                editorEl.value = content;
+                saveBtn.classList.remove('hidden');
+                document.getElementById('overlay-hints').textContent = '^O Salvar   ^X Sair';
+                setTimeout(() => editorEl.focus(), 50);
+            } else {
+                editorEl.classList.add('hidden');
+                bodyEl.classList.remove('hidden');
+                bodyEl.textContent = content;
+                saveBtn.classList.add('hidden');
+                document.getElementById('overlay-hints').textContent = 'q / Esc Sair';
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function closeOverlay() {
+            document.getElementById('interactive-overlay').classList.add('hidden');
+            overlaySaveCallback = null;
+            terminalInput.focus();
+        }
+
+        document.getElementById('overlay-close-btn').addEventListener('click', closeOverlay);
+        document.getElementById('overlay-save-btn').addEventListener('click', () => {
+            if (overlaySaveCallback) {
+                overlaySaveCallback(document.getElementById('overlay-editor').value);
+            }
+            closeOverlay();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const overlay = document.getElementById('interactive-overlay');
+            if (!overlay.classList.contains('hidden')) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeOverlay();
+                } else if (e.ctrlKey && e.key.toLowerCase() === 'o' && overlaySaveCallback) {
+                    e.preventDefault();
+                    overlaySaveCallback(document.getElementById('overlay-editor').value);
+                    closeOverlay();
+                } else if (e.ctrlKey && e.key.toLowerCase() === 'x') {
+                    e.preventDefault();
+                    closeOverlay();
+                }
+            }
+        });
+
+        // ============================================================================
+        // INTERFACE DO TERMINAL, AUTOCOMPLETAR & PAINEL LATERAL
+        // ============================================================================
+
+        const terminalOutput = document.getElementById('terminal-output');
+        const terminalInput = document.getElementById('terminal-input');
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function appendLine(htmlContent) {
+            const div = document.createElement('div');
+            div.className = 'break-words';
+            div.innerHTML = htmlContent;
+            terminalOutput.appendChild(div);
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+
+        function updatePrompt() {
+            const displayPath = formatDisplayPath(state.cwd);
+            const isRoot = state.user === 'root';
+            document.getElementById('prompt-userhost').textContent = `${state.user}@${state.hostname}`;
+            document.getElementById('prompt-userhost').className = isRoot ? 'text-term-red font-bold' : 'text-term-green font-semibold';
+            document.getElementById('prompt-cwd').textContent = displayPath;
+            document.getElementById('prompt-symbol').textContent = isRoot ? '#' : '$';
+            document.getElementById('window-title-path').textContent = `${state.user}@${state.hostname}: ${displayPath}`;
+            document.getElementById('navbar-user').textContent = state.user;
+        }
+
+        function focusInput() {
+            if (window.getSelection().toString().length === 0 && document.getElementById('interactive-overlay').classList.contains('hidden')) {
+                terminalInput.focus();
+            }
+        }
+
+        function handleCommandSubmit(rawCommand) {
+            const trimmed = rawCommand.trim();
+            const displayPath = formatDisplayPath(state.cwd);
+            const isRoot = state.user === 'root';
+
+            appendLine(`
+                <div class="flex items-start gap-2">
+                    <span class="shrink-0 select-none">
+                        <span class="${isRoot ? 'text-term-red font-bold' : 'text-term-green font-semibold'}">${state.user}@${state.hostname}</span><span class="text-white">:</span><span class="text-term-blue font-semibold">${escapeHtml(displayPath)}</span><span class="text-white">${isRoot ? '#' : '$'}</span>
+                    </span>
+                    <span class="text-white font-medium">${escapeHtml(rawCommand)}</span>
+                </div>
+            `);
+
+            if (!trimmed) return;
+
+            if (state.history[state.history.length - 1] !== trimmed) {
+                state.history.push(trimmed);
+            }
+            state.historyIndex = state.history.length;
+
+            const result = parseCommandLine(trimmed);
+
+            if (!result.suppressOutput) {
+                if (result.error) {
+                    appendLine(`<div class="text-term-red">${escapeHtml(result.error)}</div>`);
+                } else if (result.html) {
+                    appendLine(result.html);
+                } else if (result.text) {
+                    appendLine(`<div class="whitespace-pre-wrap text-term-text">${escapeHtml(result.text)}</div>`);
+                }
+            }
+
+            checkMissions(trimmed);
+        }
+
+        function handleAutocomplete() {
+            const val = terminalInput.value;
+            const parts = val.split(' ');
+            const lastToken = parts[parts.length - 1];
+
+            if (parts.length === 1 && !lastToken.includes('/')) {
+                const allCmds = ['ls', 'cd', 'pwd', 'mkdir', 'rmdir', 'touch', 'file', 'cp', 'mv', 'rm', 'ln', 'find', 'locate', 'shred', 'cat', 'less', 'head', 'tail', 'grep', 'sed', 'awk', 'cut', 'sort', 'wc', 'diff', 'tee', 'nano', 'vim', 'tar', 'zip', 'unzip', 'sudo', 'su', 'visudo', 'useradd', 'adduser', 'usermod', 'userdel', 'passwd', 'chmod', 'chown', 'whoami', 'id', 'groups', 'ps', 'top', 'htop', 'kill', 'pkill', 'free', 'uptime', 'df', 'du', 'lsblk', 'mount', 'umount', 'jobs', 'systemctl', 'journalctl', 'dmesg', 'crontab', 'ip', 'ss', 'netstat', 'ping', 'traceroute', 'dig', 'nslookup', 'curl', 'wget', 'scp', 'rsync', 'neofetch', 'uname', 'lsb_release', 'apt', 'dnf', 'yum', 'pacman', 'alias', 'unalias', 'man', 'whatis', 'which', 'history', 'watch', 'time', 'cal', 'date', 'clear', 'help', 'exit'];
+                const matches = allCmds.filter(c => c.startsWith(lastToken));
+                if (matches.length === 1) {
+                    terminalInput.value = matches[0] + ' ';
+                } else if (matches.length > 1) {
+                    appendLine(`<div class="text-term-muted text-xs">${matches.join('   ')}</div>`);
+                }
+                return;
+            }
+
+            const lastSlashIdx = lastToken.lastIndexOf('/');
+            const dirPart = lastSlashIdx >= 0 ? lastToken.slice(0, lastSlashIdx + 1) : '';
+            const prefix = lastSlashIdx >= 0 ? lastToken.slice(lastSlashIdx + 1) : lastToken;
+
+            const targetDir = resolvePath(dirPart || '.');
+            if (targetDir.node && targetDir.node.type === 'dir') {
+                const entries = Object.keys(targetDir.node.children || {}).filter(name => name.startsWith(prefix));
+                if (entries.length === 1) {
+                    const matchName = entries[0];
+                    const isDir = targetDir.node.children[matchName].type === 'dir';
+                    parts[parts.length - 1] = dirPart + matchName + (isDir ? '/' : '');
+                    terminalInput.value = parts.join(' ');
+                } else if (entries.length > 1) {
+                    appendLine(`<div class="text-term-blue text-xs">${entries.join('   ')}</div>`);
+                }
+            }
+        }
+
+        terminalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const cmd = terminalInput.value;
+                terminalInput.value = '';
+                handleCommandSubmit(cmd);
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+                handleAutocomplete();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (state.historyIndex > 0) {
+                    state.historyIndex--;
+                    terminalInput.value = state.history[state.historyIndex];
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (state.historyIndex < state.history.length - 1) {
+                    state.historyIndex++;
+                    terminalInput.value = state.history[state.historyIndex];
+                } else {
+                    state.historyIndex = state.history.length;
+                    terminalInput.value = '';
+                }
+            } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+                e.preventDefault();
+                terminalOutput.innerHTML = '';
+            } else if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+                e.preventDefault();
+                appendLine(`<div class="text-term-muted">^C</div>`);
+                terminalInput.value = '';
+            }
+        });
+
+        function triggerSpecialKey(type) {
+            if (type === 'Tab') handleAutocomplete();
+            if (type === 'ArrowUp' && state.historyIndex > 0) {
+                state.historyIndex--;
+                terminalInput.value = state.history[state.historyIndex];
+            }
+            if (type === 'ArrowDown') {
+                if (state.historyIndex < state.history.length - 1) {
+                    state.historyIndex++;
+                    terminalInput.value = state.history[state.historyIndex];
+                } else {
+                    state.historyIndex = state.history.length;
+                    terminalInput.value = '';
+                }
+            }
+            if (type === 'CtrlC') {
+                appendLine(`<div class="text-term-muted">^C</div>`);
+                terminalInput.value = '';
+            }
+            terminalInput.focus();
+        }
+
+        function insertText(char) {
+            terminalInput.value += char;
+            terminalInput.focus();
+        }
+
+        // ============================================================================
+        // RENDERIZAÇÃO DAS MISSÕES, CHEATSHEET E ÁRVORE DE ARQUIVOS
+        // ============================================================================
+
+        function checkMissions(rawCmd) {
+            const tokens = rawCmd.trim().split(/\s+/);
+            const cmd = tokens[0] === 'sudo' ? tokens[1] : tokens[0];
+            const args = tokens[0] === 'sudo' ? tokens.slice(2) : tokens.slice(1);
+            let newlyCompleted = false;
+
+            missions.forEach(m => {
+                if (!state.completedMissions.has(m.id) && m.check(cmd, args, rawCmd)) {
+                    state.completedMissions.add(m.id);
+                    newlyCompleted = true;
+                    showToast(`Missão concluída: ${m.title}!`);
+                }
+            });
+
+            if (newlyCompleted) renderMissions();
+        }
+
+        function renderMissions() {
+            const listEl = document.getElementById('missions-list');
+            document.getElementById('mission-counter').textContent = `${state.completedMissions.size}/${missions.length}`;
+
+            listEl.innerHTML = missions.map(m => {
+                const done = state.completedMissions.has(m.id);
+                return `
+                    <div class="p-3 rounded-lg border transition ${done ? 'bg-term-green/10 border-term-green/30' : 'bg-term-bg border-term-border'}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${done ? 'bg-term-green text-black' : 'bg-[#21262d] text-term-muted border border-term-border'}">
+                                    ${done ? '✓' : '•'}
+                                </span>
+                                <h3 class="text-xs font-semibold ${done ? 'text-term-green line-through' : 'text-white'}">${m.title}</h3>
+                            </div>
+                            ${!done ? `<button onclick="runSuggestedCommand('${escapeHtml(m.hint)}')" class="text-[10px] font-mono text-term-blue hover:underline shrink-0">Executar</button>` : ''}
+                        </div>
+                        <p class="text-[11px] text-term-muted mt-1.5 leading-relaxed">${m.desc}</p>
+                        <div class="mt-2 font-mono text-[11px] bg-[#161b22] px-2 py-1 rounded text-term-text border border-term-border/60">
+                            $ ${escapeHtml(m.hint)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCheatSheet(filterQuery = '') {
+            const container = document.getElementById('commands-cheatsheet');
+            const q = filterQuery.toLowerCase().trim();
+
+            container.innerHTML = categorizedCommands.map(cat => {
+                const filteredItems = cat.items.filter(item =>
+                    !q || item.cmd.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q)
+                );
+                if (filteredItems.length === 0) return '';
+
+                return `
+                    <div class="space-y-1.5">
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-term-blue px-1">${escapeHtml(cat.category)}</h3>
+                        ${filteredItems.map(item => `
+                            <button onclick="runSuggestedCommand('${escapeHtml(item.cmd)}')" class="w-full text-left p-2 rounded-lg bg-term-bg hover:bg-[#21262d] border border-term-border transition group">
+                                <div class="flex items-center justify-between gap-2">
+                                    <code class="text-xs font-mono text-term-green font-semibold group-hover:text-term-blue transition break-all">$ ${escapeHtml(item.cmd)}</code>
+                                    <i data-lucide="play" class="w-3 h-3 text-term-muted group-hover:text-white shrink-0"></i>
+                                </div>
+                                <p class="text-[11px] text-term-muted mt-0.5">${escapeHtml(item.desc)}</p>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function filterCheatSheet(val) {
+            renderCheatSheet(val);
+        }
+
+        function updateVisualTree() {
+            const container = document.getElementById('visual-fs-tree');
+            const homeNode = state.fs.children.home.children.estudante;
+
+            function buildTreeHtml(node, name, depth = 0) {
+                const indent = '&nbsp;'.repeat(depth * 3);
+                const isDir = node.type === 'dir';
+                const icon = isDir ? '📁' : (name.startsWith('.') ? '🔒' : (node.isArchive ? '📦' : '📄'));
+                const color = isDir ? 'text-term-blue font-semibold' : 'text-term-text';
+                let html = `<div class="py-0.5 whitespace-nowrap">${indent}${icon} <span class="${color}">${escapeHtml(name)}${isDir ? '/' : ''}</span></div>`;
+
+                if (isDir && node.children) {
+                    for (const key of Object.keys(node.children).sort()) {
+                        html += buildTreeHtml(node.children[key], key, depth + 1);
+                    }
+                }
+                return html;
+            }
+
+            container.innerHTML = buildTreeHtml(homeNode, '~', 0);
+        }
+
+        function runSuggestedCommand(cmd) {
+            terminalInput.value = '';
+            handleCommandSubmit(cmd);
+            terminalInput.focus();
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar-panel').classList.add('hidden');
+            }
+        }
+
+        function switchTab(tabName) {
+            ['missions', 'commands', 'tree'].forEach(t => {
+                const tabBtn = document.getElementById(`tab-${t}`);
+                const contentEl = document.getElementById(`content-${t}`);
+                if (t === tabName) {
+                    tabBtn.classList.add('border-term-green', 'text-white');
+                    tabBtn.classList.remove('border-transparent', 'text-term-muted');
+                    contentEl.classList.remove('hidden');
+                } else {
+                    tabBtn.classList.remove('border-term-green', 'text-white');
+                    tabBtn.classList.add('border-transparent', 'text-term-muted');
+                    contentEl.classList.add('hidden');
+                }
+            });
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-term-header border border-term-green/50 text-white px-4 py-2.5 rounded-lg shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300';
+            toast.innerHTML = `<span class="text-term-green text-base">★</span> <span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        document.getElementById('btn-clear-term').addEventListener('click', () => {
+            terminalOutput.innerHTML = '';
+            terminalInput.focus();
+        });
+
+        document.getElementById('btn-reset-fs').addEventListener('click', () => {
+            state.fs = createInitialFileSystem();
+            state.user = 'estudante';
+            state.cwd = '/home/estudante';
+            state.completedMissions.clear();
+            updatePrompt();
+            updateVisualTree();
+            renderMissions();
+            appendLine(`<div class="text-term-yellow text-xs py-1">↻ Sistema de arquivos e processos restaurados para o estado inicial.</div>`);
+            showToast('Ambiente restaurado com sucesso');
+            terminalInput.focus();
+        });
+
+        document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar-panel');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('flex');
+        });
+
+        function init() {
+            state.fs = createInitialFileSystem();
+            lucide.createIcons();
+            updatePrompt();
+            renderMissions();
+            renderCheatSheet();
+            updateVisualTree();
+
+            appendLine(`
+<div class="mb-3 space-y-1 text-xs sm:text-sm">
+  <div class="text-term-green font-bold">Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64) — WebTerm PT</div>
+  <div class="text-term-muted">Ambiente Linux interativo carregado com <span class="text-white font-semibold">70+ comandos</span> de administração, redes, texto e arquivos.</div>
+  <div class="text-term-muted">Digite <span class="text-term-blue font-semibold">help</span> para listar categorias ou explore o catálogo clicável na aba <span class="text-term-blue font-semibold">Comandos (70+)</span>.</div>
+</div>
+            `);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
